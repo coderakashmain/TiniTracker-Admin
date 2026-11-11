@@ -105,7 +105,7 @@ function LoginForm() {
           }}>
             <img
               src="/tinitraker-logo.png"
-              alt="TiniTracker"
+              alt="TiniTraker"
               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />
           </div>
@@ -117,14 +117,14 @@ function LoginForm() {
             color: '#ffffff',
             marginBottom: '0.35rem',
           }}>
-            TiniTracker Provider Admin
+            TiniTraker Provider Admin
           </h1>
           <p style={{
             fontSize: '0.85rem',
             color: 'var(--text-muted)',
             lineHeight: 1.4,
           }}>
-            Platform control center for TiniTracker multi-hospital deployments.
+            Platform control center for TiniTraker multi-hospital deployments.
           </p>
         </div>
 
@@ -157,7 +157,7 @@ function LoginForm() {
               type="email"
               autoComplete="email"
               required
-              placeholder="admin@tinitracker.in"
+              placeholder="admin@tinitraker.in"
               className="input-field"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

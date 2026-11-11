@@ -617,7 +617,7 @@ export default function AdminsPage() {
                 </label>
                 <input
                   type="email"
-                  placeholder="e.g. jdoe@tinitracker.in"
+                  placeholder="e.g. jdoe@tinitraker.in"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   required

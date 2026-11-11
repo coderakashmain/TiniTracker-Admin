@@ -1,5 +1,5 @@
 /**
- * TiniTracker Admin — Next.js Edge Middleware (Security Proxy)
+ * TiniTraker Admin — Next.js Edge Middleware (Security Proxy)
  * ════════════════════════════════════════════════════════════════
  * Runs BEFORE every request reaches a page or API route handler.
  * Uses the lightweight Edge runtime — no Node.js APIs, no DB roundtrips.
@@ -26,7 +26,7 @@ import { jwtVerify } from 'jose';
 import { getRateLimitConfig, checkRateLimit } from './lib/rateLimiter';
 
 // ─── Allowed origins ──────────────────────────────────────────────────────────
-// In production set: CORS_ORIGIN=https://admin.tinitracker.in,https://app.tinitracker.in
+// In production set: CORS_ORIGIN=https://admin.tinitraker.in,https://app.tinitraker.in
 
 function getAllowedOrigins() {
   const envOrigins = process.env.CORS_ORIGIN || process.env.ALLOWED_ORIGINS || '';

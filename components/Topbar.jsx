@@ -35,13 +35,13 @@ const PAGE_META = {
 };
 
 function pageMetaFor(pathname) {
-  if (!pathname) return { title: 'Provider Console', subtitle: 'TiniTracker platform control center' };
+  if (!pathname) return { title: 'Provider Console', subtitle: 'TiniTraker platform control center' };
   if (PAGE_META[pathname]) return PAGE_META[pathname];
   if (/^\/hospitals\/[^/]+/.test(pathname)) {
     return { title: 'Hospital Detail', subtitle: 'Tenant profile, users, subscriptions, and activity' };
   }
   const key = Object.keys(PAGE_META).find((k) => pathname.startsWith(k));
-  return key ? PAGE_META[key] : { title: 'Provider Console', subtitle: 'TiniTracker platform control center' };
+  return key ? PAGE_META[key] : { title: 'Provider Console', subtitle: 'TiniTraker platform control center' };
 }
 
 export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpenCreateHospital }) {

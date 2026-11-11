@@ -67,7 +67,7 @@ export default function ReportsPage() {
           const downloadUrl = window.URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = downloadUrl;
-          a.download = `tinitracker_${type}_report_${new Date().toISOString().slice(0, 10)}.${format}`;
+          a.download = `tinitraker_${type}_report_${new Date().toISOString().slice(0, 10)}.${format}`;
           document.body.appendChild(a);
           a.click();
           a.remove();

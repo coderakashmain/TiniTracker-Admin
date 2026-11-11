@@ -67,7 +67,7 @@ export default function Sidebar() {
           }}>
             <img
               src="/tinitraker-logo.png"
-              alt="TiniTracker"
+              alt="TiniTraker"
               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />
           </div>
@@ -81,7 +81,7 @@ export default function Sidebar() {
               alignItems: 'center',
               gap: '0.4rem',
             }}>
-              TiniTracker
+              TiniTraker
               <span style={{
                 fontSize: '0.62rem',
                 fontWeight: 700,

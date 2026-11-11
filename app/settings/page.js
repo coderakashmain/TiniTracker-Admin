@@ -41,8 +41,8 @@ export default function SettingsPage() {
       const data = res.data.settings;
       if (data) {
         const mapped = {
-          platform_name: data.platform_name || 'TiniTracker Healthcare Platform',
-          support_email: data.support_email || 'support@tinitracker.in',
+          platform_name: data.platform_name || 'TiniTraker Healthcare Platform',
+          support_email: data.support_email || 'support@tinitraker.in',
           support_phone: data.support_phone || '+91 98765 43210',
           maintenance_mode: Boolean(data.maintenance_mode),
           maintenance_notice: data.maintenance_notice || 'The platform is undergoing brief routine maintenance. Service will resume shortly.',

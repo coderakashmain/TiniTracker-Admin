@@ -2,8 +2,8 @@ import './globals.css';
 import AppProviders from '@/components/AppProviders';
 
 export const metadata = {
-  title: 'TiniTracker Provider Admin — Platform Control Center',
-  description: 'Enterprise superadmin dashboard for TiniTracker maternal & infant health tracking infrastructure.',
+  title: 'TiniTraker Provider Admin — Platform Control Center',
+  description: 'Enterprise superadmin dashboard for TiniTraker maternal & infant health tracking infrastructure.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

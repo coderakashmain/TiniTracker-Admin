@@ -1,12 +1,12 @@
-# TiniTracker — Admin Dashboard (`tinitracker-admin`)
+# TiniTraker — Admin Dashboard (`tinitracker-admin`)
 
-> The provider-facing Next.js admin panel for managing the TiniTracker SaaS platform.
+> The provider-facing Next.js admin panel for managing the TiniTraker SaaS platform.
 
 ---
 
 ## Overview
 
-`tinitracker-admin` is the internal admin dashboard used by TiniTracker staff to manage hospitals, subscriptions, providers, reports, and platform-wide settings. It communicates exclusively with the `tinitracker-next` backend via its `/api/provider/*` REST API.
+`tinitracker-admin` is the internal admin dashboard used by TiniTraker staff to manage hospitals, subscriptions, providers, reports, and platform-wide settings. It communicates exclusively with the `tinitracker-next` backend via its `/api/provider/*` REST API.
 
 > **Note:** Although this app has no database connection of its own, it **does** require a `JWT_SECRET` environment variable (see below). It uses a Next.js server-side session bridge so that provider JWT tokens are stored in httpOnly cookies — never exposed to `localStorage`.
 
