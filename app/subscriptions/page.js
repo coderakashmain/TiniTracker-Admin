@@ -1,5 +1,6 @@
 'use client';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
@@ -17,11 +18,11 @@ function formatDate(dateStr) {
   }
 }
 
-export default function SubscriptionsPage() {
+function SubscriptionsPageInner({ initialSearch = "" }) {
   const [subscriptions, setSubscriptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [planFilter, setPlanFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
@@ -31,7 +32,7 @@ export default function SubscriptionsPage() {
   const [bulkLoading, setBulkLoading] = useState(false);
 
   // Edit / Extend Modal
-  const [editModal, setEditModal] = useState({ open: false, sub: null, plan: '', ends_at: '', is_active: true, notes: '', loading: false });
+  const [editModal, setEditModal] = useState({ open: false, sub: null, plan: '', billing_cycle: '', ends_at: '', is_active: true, notes: '', loading: false });
 
   const [toast, setToast] = useState(null);
   const showToast = (message, type = 'success') => {
@@ -112,19 +113,20 @@ export default function SubscriptionsPage() {
   // Handle Save Edit Modal
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    const { sub, plan, ends_at, is_active, notes } = editModal;
+    const { sub, plan, billing_cycle, ends_at, is_active, notes } = editModal;
     if (!sub) return;
 
     setEditModal(prev => ({ ...prev, loading: true }));
     try {
       await api.patch(`/subscriptions/${sub.id}`, {
         plan,
+        billing_cycle,
         ends_at,
         is_active,
         notes,
       });
       showToast('Subscription updated successfully');
-      setEditModal({ open: false, sub: null, plan: '', ends_at: '', is_active: true, notes: '', loading: false });
+      setEditModal({ open: false, sub: null, plan: '', billing_cycle: '', ends_at: '', is_active: true, notes: '', loading: false });
       fetchSubscriptions(true);
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to update subscription', 'error');
@@ -430,7 +432,7 @@ export default function SubscriptionsPage() {
                         fontStyle: 'italic',
                         marginTop: '2px',
                       }}>
-                        "{req.notes}"
+                        &quot;{req.notes}&quot;
                       </div>
                     )}
                   </div>
@@ -555,10 +557,9 @@ export default function SubscriptionsPage() {
               >
                 <option value="ALL">All Subscription Plans</option>
                 <option value="free_trial">Free Trial</option>
-                <option value="monthly">Monthly Standard</option>
-                <option value="quarterly">Quarterly Pro</option>
-                <option value="yearly">Annual Enterprise</option>
-                <option value="custom">Custom Tier</option>
+                <option value="starter">Starter Clinic</option>
+                <option value="professional">Professional Hospital</option>
+                <option value="enterprise">Enterprise Network</option>
               </select>
             </div>
 
@@ -701,6 +702,7 @@ export default function SubscriptionsPage() {
                                 open: true,
                                 sub: s,
                                 plan: s.plan,
+                                billing_cycle: s.billing_cycle || 'monthly',
                                 ends_at: s.ends_at || '',
                                 is_active: s.is_active,
                                 notes: s.notes || '',
@@ -750,7 +752,7 @@ export default function SubscriptionsPage() {
                   Edit Subscription #{editModal.sub.id}
                 </h3>
                 <button
-                  onClick={() => setEditModal({ open: false, sub: null, plan: '', ends_at: '', is_active: true, notes: '', loading: false })}
+                  onClick={() => setEditModal({ open: false, sub: null, plan: '', billing_cycle: '', ends_at: '', is_active: true, notes: '', loading: false })}
                   className="btn-ghost"
                 >
                   ✕
@@ -766,10 +768,22 @@ export default function SubscriptionsPage() {
                     onChange={(e) => setEditModal({ ...editModal, plan: e.target.value })}
                   >
                     <option value="free_trial">Free Trial</option>
-                    <option value="monthly">Monthly Standard</option>
-                    <option value="quarterly">Quarterly Pro</option>
-                    <option value="yearly">Annual Enterprise</option>
-                    <option value="custom">Custom Contract</option>
+                    <option value="starter">Starter Clinic</option>
+                    <option value="professional">Professional Hospital</option>
+                    <option value="enterprise">Enterprise Network</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="input-label">Billing Cycle</label>
+                  <select
+                    className="input-field"
+                    value={editModal.billing_cycle}
+                    onChange={(e) => setEditModal({ ...editModal, billing_cycle: e.target.value })}
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
                   </select>
                 </div>
 
@@ -810,7 +824,7 @@ export default function SubscriptionsPage() {
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
                   <button
                     type="button"
-                    onClick={() => setEditModal({ open: false, sub: null, plan: '', ends_at: '', is_active: true, notes: '', loading: false })}
+                    onClick={() => setEditModal({ open: false, sub: null, plan: '', billing_cycle: '', ends_at: '', is_active: true, notes: '', loading: false })}
                     className="btn-secondary"
                   >
                     Cancel
@@ -825,5 +839,19 @@ export default function SubscriptionsPage() {
         )}
       </div>
     </AdminLayout>
+  );
+}
+
+function SubscriptionsPageSearchGate() {
+  const searchParams = useSearchParams();
+  const q = searchParams.get('search') || '';
+  return <SubscriptionsPageInner key={q} initialSearch={q} />;
+}
+
+export default function SubscriptionsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SubscriptionsPageSearchGate />
+    </Suspense>
   );
 }

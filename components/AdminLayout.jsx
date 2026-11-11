@@ -6,16 +6,16 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import CreateHospitalModal from './CreateHospitalModal';
 
-export default function AdminLayout({ children, onRefreshData, isRefreshing }) {
+export default function AdminLayout({ children, title, subtitle, onRefreshData, isRefreshing }) {
   const router = useRouter();
-  const { admin, token, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   useEffect(() => {
-    if (!loading && !token) {
+    if (!loading && !isAuthenticated) {
       router.replace('/login');
     }
-  }, [loading, token, router]);
+  }, [loading, isAuthenticated, router]);
 
   if (loading) {
     return (
@@ -51,7 +51,7 @@ export default function AdminLayout({ children, onRefreshData, isRefreshing }) {
     );
   }
 
-  if (!token) {
+  if (!isAuthenticated) {
     return null;
   }
 
@@ -71,6 +71,8 @@ export default function AdminLayout({ children, onRefreshData, isRefreshing }) {
       }}>
         {/* Sticky Topbar */}
         <Topbar
+          title={title}
+          subtitle={subtitle}
           onRefresh={onRefreshData}
           isRefreshing={isRefreshing}
           onOpenCreateHospital={() => setShowCreateModal(true)}

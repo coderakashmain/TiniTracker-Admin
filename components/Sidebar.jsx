@@ -207,23 +207,6 @@ export default function Sidebar() {
         borderTop: '1px solid var(--border-subtle)',
         backgroundColor: 'rgba(9, 13, 22, 0.6)',
       }}>
-        {/* Connection status */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '0.45rem 0.65rem',
-          borderRadius: 'var(--radius-sm)',
-          backgroundColor: 'rgba(16, 185, 129, 0.08)',
-          border: '1px solid rgba(16, 185, 129, 0.2)',
-          marginBottom: '0.85rem',
-        }}>
-          <div className="status-dot" />
-          <div style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: 600 }}>
-            API Connected · :3000
-          </div>
-        </div>
-
         {/* Admin User Card */}
         <div style={{
           display: 'flex',

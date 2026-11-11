@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
-import { api, API_BASE } from '@/lib/api';
+import { api } from '@/lib/api';
 
 export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
@@ -48,24 +48,17 @@ export default function ReportsPage() {
   function handleDownloadExport(type, format = 'csv') {
     setExportingType(type);
     try {
-      const token = typeof window !== 'undefined'
-        ? (localStorage.getItem('provider_admin_token') || localStorage.getItem('provider_token'))
-        : '';
-
       const queryParams = new URLSearchParams({
         type,
         format,
         hospital_id: exportHospital,
       });
 
-      // Direct download trigger with bearer auth via fetch/blob
-      const url = `${API_BASE}/api/provider/reports/export?${queryParams.toString()}`;
+      // Same-origin pass-through attaches the httpOnly provider cookie
+      // as a Bearer token server-side (no token in JS).
+      const url = `/api/provider/reports/export?${queryParams.toString()}`;
 
-      fetch(url, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+      fetch(url, { credentials: 'include' })
         .then((res) => {
           if (!res.ok) throw new Error('Export download failed');
           return res.blob();
@@ -306,7 +299,7 @@ export default function ReportsPage() {
             {
               id: 'patients_summary',
               title: 'Patients Summary',
-              desc: 'Maternal registry, UHID, EDD, high-risk flag',
+              desc: 'Patient type, WhatsApp number, EDD, child DOB, status',
               icon: '🤰',
             },
             {

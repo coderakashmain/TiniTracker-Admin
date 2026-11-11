@@ -1,5 +1,6 @@
 'use client';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
@@ -17,14 +18,14 @@ function formatDate(dateStr) {
   }
 }
 
-export default function PlatformUsersPage() {
+function PlatformUsersPageInner({ initialSearch = "" }) {
   const [users, setUsers] = useState([]);
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   // Filters
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [hospitalFilter, setHospitalFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -74,8 +75,8 @@ export default function PlatformUsersPage() {
     const { user, newPassword, forceChange } = resetModal;
     if (!user || !newPassword) return;
 
-    if (newPassword.length < 6) {
-      showToast('Password must be at least 6 characters', 'error');
+    if (newPassword.length < 8) {
+      showToast('Password must be at least 8 characters', 'error');
       return;
     }
 
@@ -275,7 +276,7 @@ export default function PlatformUsersPage() {
               Clinical Staff & Doctors
             </div>
             <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#38bdf8', marginTop: '2px' }}>
-              {clinicalCount || (totalUsers - adminCount)}
+              {clinicalCount}
             </div>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '2px' }}>
               Pediatricians & care managers
@@ -690,5 +691,19 @@ export default function PlatformUsersPage() {
         )}
       </div>
     </AdminLayout>
+  );
+}
+
+function PlatformUsersPageSearchGate() {
+  const searchParams = useSearchParams();
+  const q = searchParams.get('search') || '';
+  return <PlatformUsersPageInner key={q} initialSearch={q} />;
+}
+
+export default function PlatformUsersPage() {
+  return (
+    <Suspense fallback={null}>
+      <PlatformUsersPageSearchGate />
+    </Suspense>
   );
 }
