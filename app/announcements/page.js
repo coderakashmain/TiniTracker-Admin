@@ -553,7 +553,7 @@ export default function AnnouncementsPage() {
                     Dispatched by: <strong style={{ color: 'var(--text-muted)' }}>{item.sender_name}</strong>
                   </div>
                   <div>
-                    Delivery Status: <span style={{ color: '#34d399' }}>✓ Broadcast Synced</span>
+                    Target: <span style={{ color: 'var(--text-muted)' }}>{item.target_type === 'all' ? 'All active hospitals' : 'Single hospital'}</span>
                   </div>
                 </div>
               </div>
@@ -913,7 +913,7 @@ export default function AnnouncementsPage() {
               🗑️ Delete Announcement?
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: '1.5', margin: '0 0 1.25rem 0' }}>
-              Are you sure you want to remove the broadcast <strong>"{deleteTarget.title}"</strong>?
+              Are you sure you want to remove the broadcast <strong>&quot;{deleteTarget.title}&quot;</strong>?
               This action cannot be undone.
             </p>
 

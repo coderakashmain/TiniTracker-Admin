@@ -1,5 +1,6 @@
 'use client';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
@@ -17,11 +18,11 @@ function formatDate(dateStr) {
   }
 }
 
-export default function HospitalsListPage() {
+function HospitalsListPageInner({ initialSearch = "" }) {
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [planFilter, setPlanFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [sortBy, setSortBy] = useState('newest');
@@ -358,10 +359,9 @@ export default function HospitalsListPage() {
               >
                 <option value="ALL">All Subscription Plans</option>
                 <option value="free_trial">Free Trial</option>
-                <option value="monthly">Monthly Standard</option>
-                <option value="quarterly">Quarterly Pro</option>
-                <option value="yearly">Annual Enterprise</option>
-                <option value="custom">Custom Tier</option>
+                <option value="starter">Starter Clinic</option>
+                <option value="professional">Professional Hospital</option>
+                <option value="enterprise">Enterprise Network</option>
               </select>
             </div>
 
@@ -775,5 +775,19 @@ export default function HospitalsListPage() {
         )}
       </div>
     </AdminLayout>
+  );
+}
+
+function HospitalsListPageSearchGate() {
+  const searchParams = useSearchParams();
+  const q = searchParams.get('search') || '';
+  return <HospitalsListPageInner key={q} initialSearch={q} />;
+}
+
+export default function HospitalsListPage() {
+  return (
+    <Suspense fallback={null}>
+      <HospitalsListPageSearchGate />
+    </Suspense>
   );
 }

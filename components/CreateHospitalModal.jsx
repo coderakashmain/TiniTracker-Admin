@@ -13,7 +13,8 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
     admin_email: '',
     admin_password: '',
     plan: 'free_trial',
-    trial_days: 30,
+    billing_cycle: 'monthly',
+    trial_days: 14,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -34,8 +35,8 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
       return;
     }
 
-    if (form.admin_password.length < 6) {
-      setError('Admin password must be at least 6 characters');
+    if (form.admin_password.length < 8) {
+      setError('Admin password must be at least 8 characters');
       return;
     }
 
@@ -267,10 +268,9 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
                   onChange={handleChange('plan')}
                 >
                   <option value="free_trial">Free Trial</option>
-                  <option value="monthly">Monthly Standard</option>
-                  <option value="quarterly">Quarterly Pro</option>
-                  <option value="yearly">Annual Enterprise</option>
-                  <option value="custom">Custom Contract</option>
+                  <option value="starter">Starter Clinic</option>
+                  <option value="professional">Professional Hospital</option>
+                  <option value="enterprise">Enterprise Network</option>
                 </select>
               </div>
               <div>
@@ -284,6 +284,18 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
                   onChange={handleChange('trial_days')}
                 />
               </div>
+            </div>
+            <div style={{ marginTop: '0.85rem' }}>
+              <label className="input-label">Billing Cycle</label>
+              <select
+                className="input-field"
+                value={form.billing_cycle}
+                onChange={handleChange('billing_cycle')}
+              >
+                <option value="monthly">Monthly</option>
+                <option value="quarterly">Quarterly</option>
+                <option value="yearly">Yearly</option>
+              </select>
             </div>
           </div>
 

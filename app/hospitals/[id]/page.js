@@ -583,7 +583,7 @@ export default function HospitalDetailPage() {
                         {u.email}
                       </td>
                       <td style={{ padding: '1rem' }}>
-                        <span className={`badge ${u.role === 'admin' ? 'badge-indigo' : u.role === 'doctor' ? 'badge-cyan' : 'badge-muted'}`}>
+                        <span className={`badge ${u.role === 'admin' ? 'badge-indigo' : u.role?.startsWith('doctor') ? 'badge-cyan' : 'badge-muted'}`}>
                           {u.role?.toUpperCase()}
                         </span>
                       </td>

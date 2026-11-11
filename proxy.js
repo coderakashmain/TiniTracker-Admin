@@ -13,6 +13,12 @@
  *  5. OWASP security headers applied to EVERY response.
  *  6. No-cache headers on all API responses (prevent sensitive data caching).
  *  7. IP forwarding to downstream handlers via x-client-ip header.
+ *
+ * This proxy is NOT dead code: the admin portal exposes two same-origin API
+ * routes (`/api/session` for the httpOnly provider session and
+ * `/api/provider/[...path]` as a server-side pass-through to tinitracker-next).
+ * Rate limiting, CORS, and CSRF checks therefore apply to those routes and to
+ * page navigation.
  */
 
 import { NextResponse } from 'next/server';
@@ -41,6 +47,7 @@ function getAllowedOrigins() {
 /** Public API paths that don't require a provider token */
 const PUBLIC_API_PREFIXES = [
   '/api/provider/auth/login',
+  '/api/session',
 ];
 
 // ─── OWASP security headers ──────────────────────────────────────────────────
@@ -51,7 +58,7 @@ const CSP_POLICY = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https:",
+  `connect-src 'self' https: ${process.env.NODE_ENV !== 'production' ? 'http://localhost:3000 http://localhost:3001' : ''}`.trim(),
   "frame-ancestors 'none'",    // Admin portal — stricter than main app
   "form-action 'self'",
   "base-uri 'self'",
@@ -94,13 +101,21 @@ function applyRateLimitHeaders(response, rateCheck) {
 
 // ─── CORS helpers ─────────────────────────────────────────────────────────────
 
-function isOriginAllowed(origin) {
+function isOriginAllowed(origin, request) {
   if (!origin) return true; // Same-origin requests don't send Origin
   const cleanOrigin = origin.trim().replace(/\/+$/, '');
   const allowed = getAllowedOrigins();
 
   // Explicit allowlist match
   if (allowed.length > 0 && allowed.includes(cleanOrigin)) return true;
+
+  // Same-origin match (admin page -> /api/session and /api/provider pass-through)
+  const host = request?.headers?.get?.('host');
+  if (host) {
+    if (cleanOrigin === `http://${host}` || cleanOrigin === `https://${host}`) {
+      return true;
+    }
+  }
 
   // In development, allow all localhost origins if no env list set
   const isDev = process.env.NODE_ENV !== 'production';
@@ -121,12 +136,12 @@ function isCsrfSafe(request) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return true;
   const origin = request.headers.get('origin');
   if (!origin) return true; // No origin = same-origin fetch/form
-  return isOriginAllowed(origin);
+  return isOriginAllowed(origin, request);
 }
 
 function applyCorsHeaders(response, request) {
   const origin = request.headers.get('origin');
-  if (origin && isOriginAllowed(origin)) {
+  if (origin && isOriginAllowed(origin, request)) {
     response.headers.set('Access-Control-Allow-Origin', origin);
     response.headers.set('Access-Control-Allow-Credentials', 'true');
     response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
@@ -154,17 +169,24 @@ function sanitizeIp(candidate) {
 }
 
 function getClientIp(request) {
-  const candidates = [
-    request.headers.get('cf-connecting-ip'),
-    request.headers.get('true-client-ip'),
-    request.headers.get('x-real-ip'),
-    ...(request.headers.get('x-forwarded-for') || '').split(','),
-  ];
-  for (const c of candidates) {
-    const ip = sanitizeIp(c);
-    if (ip) return ip;
+  // Forwarding headers are spoofable unless a trusted reverse proxy strips or
+  // overwrites them. Only trust them when TRUST_PROXY=true.
+  if (process.env.TRUST_PROXY === 'true') {
+    const candidates = [
+      request.headers.get('cf-connecting-ip'),
+      request.headers.get('true-client-ip'),
+      request.headers.get('x-real-ip'),
+      ...(request.headers.get('x-forwarded-for') || '').split(','),
+    ];
+    for (const c of candidates) {
+      const ip = sanitizeIp(c);
+      if (ip) return ip;
+    }
   }
-  return '127.0.0.1';
+
+  // Direct socket address when the runtime exposes one; otherwise loopback.
+  const socketIp = sanitizeIp(request.ip);
+  return socketIp || '127.0.0.1';
 }
 
 
@@ -277,7 +299,7 @@ export async function proxy(request) {
   // 2. Handle CORS preflight immediately
   if (request.method === 'OPTIONS') {
     const origin = request.headers.get('origin');
-    if (origin && !isOriginAllowed(origin)) {
+    if (origin && !isOriginAllowed(origin, request)) {
       const denied = NextResponse.json(
         { error: 'CORS preflight from untrusted origin denied.' },
         { status: 403 }

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import api from '@/lib/api';
 import GlobalSearchModal from './GlobalSearchModal';
@@ -21,8 +21,35 @@ function timeAgo(dateStr) {
   return past.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-export default function Topbar({ onRefresh, isRefreshing, onOpenCreateHospital }) {
+const PAGE_META = {
+  '/dashboard':      { title: 'Dashboard Overview', subtitle: 'Multi-tenant platform metrics and recent activity' },
+  '/hospitals':      { title: 'Hospital Management', subtitle: 'Tenants, onboarding, subscriptions, and operational status' },
+  '/subscriptions':  { title: 'Subscriptions & Upgrades', subtitle: 'Active plans, renewals, and hospital upgrade requests' },
+  '/payments':       { title: 'Payments & Revenue', subtitle: 'Settlement ledger and platform revenue' },
+  '/users':          { title: 'Platform Users', subtitle: 'All hospital staff, doctors, and administrators' },
+  '/logs':           { title: 'Audit & Activity Logs', subtitle: 'Cross-tenant security and operational audit trail' },
+  '/announcements':  { title: 'Announcements & Broadcasts', subtitle: 'Cross-hospital push notifications and emergency alerts' },
+  '/settings':       { title: 'System Settings', subtitle: 'Platform maintenance, registration access, trial defaults, and plan pricing' },
+  '/admins':         { title: 'Provider Admins', subtitle: 'Platform administrative and operational accounts' },
+  '/reports':        { title: 'Reports & Analytics', subtitle: 'Cross-tenant executive intelligence and exports' },
+};
+
+function pageMetaFor(pathname) {
+  if (!pathname) return { title: 'Provider Console', subtitle: 'TiniTracker platform control center' };
+  if (PAGE_META[pathname]) return PAGE_META[pathname];
+  if (/^\/hospitals\/[^/]+/.test(pathname)) {
+    return { title: 'Hospital Detail', subtitle: 'Tenant profile, users, subscriptions, and activity' };
+  }
+  const key = Object.keys(PAGE_META).find((k) => pathname.startsWith(k));
+  return key ? PAGE_META[key] : { title: 'Provider Console', subtitle: 'TiniTracker platform control center' };
+}
+
+export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpenCreateHospital }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const meta = pageMetaFor(pathname);
+  const pageTitle = title || meta.title;
+  const pageSubtitle = subtitle || meta.subtitle;
   const { admin } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -125,7 +152,7 @@ export default function Topbar({ onRefresh, isRefreshing, onOpenCreateHospital }
             alignItems: 'center',
             gap: '8px',
           }}>
-            Dashboard Overview
+            {pageTitle}
           </h1>
           <div style={{
             fontSize: '0.74rem',
@@ -135,9 +162,7 @@ export default function Topbar({ onRefresh, isRefreshing, onOpenCreateHospital }
             gap: '6px',
             marginTop: '2px',
           }}>
-            <span>Multi-Tenant Infrastructure</span>
-            <span style={{ color: 'var(--text-dim)' }}>•</span>
-            <span style={{ color: 'var(--accent-emerald)', fontWeight: 600 }}>All Systems Nominal</span>
+            <span>{pageSubtitle}</span>
           </div>
         </div>
       </div>

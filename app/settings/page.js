@@ -24,11 +24,6 @@ export default function SettingsPage() {
     starter_plan_price: 2499,
     pro_plan_price: 4999,
     enterprise_plan_price: 9999,
-    enable_whatsapp_engine: true,
-    enable_sms_fallback: false,
-    enable_audit_logging: true,
-    enable_session_timeout: true,
-    session_timeout_minutes: 60,
   });
 
   // Active section tab
@@ -56,11 +51,6 @@ export default function SettingsPage() {
           starter_plan_price: data.starter_plan_price ?? 2499,
           pro_plan_price: data.pro_plan_price ?? 4999,
           enterprise_plan_price: data.enterprise_plan_price ?? 9999,
-          enable_whatsapp_engine: Boolean(data.enable_whatsapp_engine),
-          enable_sms_fallback: Boolean(data.enable_sms_fallback),
-          enable_audit_logging: Boolean(data.enable_audit_logging),
-          enable_session_timeout: Boolean(data.enable_session_timeout),
-          session_timeout_minutes: data.session_timeout_minutes ?? 60,
         };
         setForm(mapped);
         setInitialData(mapped);
@@ -102,11 +92,6 @@ export default function SettingsPage() {
           starter_plan_price: updated.starter_plan_price,
           pro_plan_price: updated.pro_plan_price,
           enterprise_plan_price: updated.enterprise_plan_price,
-          enable_whatsapp_engine: Boolean(updated.enable_whatsapp_engine),
-          enable_sms_fallback: Boolean(updated.enable_sms_fallback),
-          enable_audit_logging: Boolean(updated.enable_audit_logging),
-          enable_session_timeout: Boolean(updated.enable_session_timeout),
-          session_timeout_minutes: updated.session_timeout_minutes,
         };
         setForm(mapped);
         setInitialData(mapped);
@@ -145,7 +130,7 @@ export default function SettingsPage() {
             Platform Governance & Settings
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: '4px 0 0 0' }}>
-            Control system-wide operational rules, tenant trial defaults, plan pricing models, and service engines.
+            Control system-wide maintenance, tenant registration access, trial defaults, and plan pricing.
           </p>
         </div>
 
@@ -278,7 +263,6 @@ export default function SettingsPage() {
           { id: 'general', label: 'General & Support', icon: '🏢' },
           { id: 'access', label: 'Access & Maintenance', icon: '🛡️' },
           { id: 'pricing', label: 'Subscription Plans', icon: '💳' },
-          { id: 'engines', label: 'Engines & Feature Flags', icon: '⚙️' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -539,37 +523,6 @@ export default function SettingsPage() {
                     </label>
                   </div>
 
-                  {/* Auto Session Inactivity Timeout */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '1rem', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                    <div>
-                      <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem' }}>
-                        Session Inactivity Timeout
-                      </div>
-                      <div style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
-                        Automatically log out idle administrative staff after a specified interval for HIPAA/clinical compliance.
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <input
-                        type="number"
-                        min={15}
-                        max={480}
-                        value={form.session_timeout_minutes}
-                        onChange={(e) => setForm({ ...form, session_timeout_minutes: Number(e.target.value) })}
-                        style={{
-                          width: '70px',
-                          padding: '6px 8px',
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: '6px',
-                          color: '#fff',
-                          fontSize: '0.85rem',
-                          textAlign: 'center',
-                        }}
-                      />
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>min</span>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -705,135 +658,6 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* TAB 4: ENGINES & FEATURE FLAGS */}
-          {activeTab === 'engines' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div className="glass-card" style={{ padding: '1.5rem' }}>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', margin: '0 0 0.5rem 0' }}>
-                  ⚙️ Platform Engines & Microservices
-                </h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0 0 1.25rem 0' }}>
-                  Toggle underlying system capabilities without redeploying code.
-                </p>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  {/* WhatsApp Notification Engine */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div>
-                      <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem' }}>
-                        WhatsApp Notification Engine
-                      </div>
-                      <div style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
-                        Dispatches automated maternal care reminders and checkup alerts via WhatsApp Cloud API.
-                      </div>
-                    </div>
-                    <label style={{ position: 'relative', display: 'inline-block', width: '50px', height: '26px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={form.enable_whatsapp_engine}
-                        onChange={(e) => setForm({ ...form, enable_whatsapp_engine: e.target.checked })}
-                        style={{ opacity: 0, width: 0, height: 0 }}
-                      />
-                      <span style={{
-                        position: 'absolute',
-                        top: 0, left: 0, right: 0, bottom: 0,
-                        backgroundColor: form.enable_whatsapp_engine ? '#10b981' : 'rgba(255, 255, 255, 0.2)',
-                        transition: '0.3s',
-                        borderRadius: '34px',
-                      }}>
-                        <span style={{
-                          position: 'absolute',
-                          height: '20px',
-                          width: '20px',
-                          left: form.enable_whatsapp_engine ? '26px' : '3px',
-                          bottom: '3px',
-                          backgroundColor: 'white',
-                          transition: '0.3s',
-                          borderRadius: '50%',
-                        }} />
-                      </span>
-                    </label>
-                  </div>
-
-                  {/* SMS Fallback Gateway */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '1rem', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                    <div>
-                      <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem' }}>
-                        SMS Fallback Gateway
-                      </div>
-                      <div style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
-                        When WhatsApp delivery fails or is rejected, fallback via Twilio/Fast2SMS.
-                      </div>
-                    </div>
-                    <label style={{ position: 'relative', display: 'inline-block', width: '50px', height: '26px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={form.enable_sms_fallback}
-                        onChange={(e) => setForm({ ...form, enable_sms_fallback: e.target.checked })}
-                        style={{ opacity: 0, width: 0, height: 0 }}
-                      />
-                      <span style={{
-                        position: 'absolute',
-                        top: 0, left: 0, right: 0, bottom: 0,
-                        backgroundColor: form.enable_sms_fallback ? '#10b981' : 'rgba(255, 255, 255, 0.2)',
-                        transition: '0.3s',
-                        borderRadius: '34px',
-                      }}>
-                        <span style={{
-                          position: 'absolute',
-                          height: '20px',
-                          width: '20px',
-                          left: form.enable_sms_fallback ? '26px' : '3px',
-                          bottom: '3px',
-                          backgroundColor: 'white',
-                          transition: '0.3s',
-                          borderRadius: '50%',
-                        }} />
-                      </span>
-                    </label>
-                  </div>
-
-                  {/* Global Audit Trail */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '1rem', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                    <div>
-                      <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.9rem' }}>
-                        Immutable Audit Logging Engine
-                      </div>
-                      <div style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>
-                        Logs all hospital modifications, plan renewals, clinical actions, and administrative logins.
-                      </div>
-                    </div>
-                    <label style={{ position: 'relative', display: 'inline-block', width: '50px', height: '26px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={form.enable_audit_logging}
-                        onChange={(e) => setForm({ ...form, enable_audit_logging: e.target.checked })}
-                        style={{ opacity: 0, width: 0, height: 0 }}
-                      />
-                      <span style={{
-                        position: 'absolute',
-                        top: 0, left: 0, right: 0, bottom: 0,
-                        backgroundColor: form.enable_audit_logging ? '#10b981' : 'rgba(255, 255, 255, 0.2)',
-                        transition: '0.3s',
-                        borderRadius: '34px',
-                      }}>
-                        <span style={{
-                          position: 'absolute',
-                          height: '20px',
-                          width: '20px',
-                          left: form.enable_audit_logging ? '26px' : '3px',
-                          bottom: '3px',
-                          backgroundColor: 'white',
-                          transition: '0.3s',
-                          borderRadius: '50%',
-                        }} />
-                      </span>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </form>
       )}
     </AdminLayout>

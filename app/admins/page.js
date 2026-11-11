@@ -52,8 +52,8 @@ export default function AdminsPage() {
       setFormError('All fields are required');
       return;
     }
-    if (form.password.length < 6) {
-      setFormError('Password must be at least 6 characters');
+    if (form.password.length < 8) {
+      setFormError('Password must be at least 8 characters');
       return;
     }
 
@@ -90,8 +90,8 @@ export default function AdminsPage() {
         role: editingAdmin.role,
       };
       if (editingAdmin.newPassword) {
-        if (editingAdmin.newPassword.length < 6) {
-          setFormError('Password must be at least 6 characters');
+        if (editingAdmin.newPassword.length < 8) {
+          setFormError('Password must be at least 8 characters');
           setSubmitting(false);
           return;
         }
@@ -954,7 +954,7 @@ export default function AdminsPage() {
               🗑️ Delete Provider Admin?
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: '1.5', margin: '0 0 1.25rem 0' }}>
-              Are you sure you want to permanently delete <strong>"{deleteTarget.name}" ({deleteTarget.email})</strong>?
+              Are you sure you want to permanently delete <strong>&quot;{deleteTarget.name}&quot; ({deleteTarget.email})</strong>?
               They will immediately lose all access to this control center.
             </p>
 

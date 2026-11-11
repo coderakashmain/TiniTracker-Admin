@@ -238,7 +238,7 @@ export default function PaymentsRevenuePage() {
 
           <div className="glass-panel gradient-card-kpi" style={{ padding: '1.5rem', '--kpi-glow': 'rgba(16, 185, 129, 0.25)' }}>
             <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              This Month's Collections
+              This Month&apos;s Collections
             </div>
             <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#34d399', marginTop: '4px' }}>
               {loading ? '—' : formatCurrency(revenueData?.thisMonthRevenue)}
@@ -504,7 +504,7 @@ export default function PaymentsRevenuePage() {
                         No payment records found.
                       </div>
                       <div style={{ fontSize: '0.75rem', marginTop: '4px' }}>
-                        Click "+ Record Payment" above to log manual collections.
+                        Click &quot;+ Record Payment&quot; above to log manual collections.
                       </div>
                     </td>
                   </tr>

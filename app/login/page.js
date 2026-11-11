@@ -6,20 +6,21 @@ import { useAuth } from '@/lib/auth';
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { admin, token, login } = useAuth();
+  const { isAuthenticated, login } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberSession, setRememberSession] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   // If already logged in, redirect to dashboard
   useEffect(() => {
-    if (token) {
+    if (isAuthenticated) {
       router.replace('/dashboard');
     }
-  }, [token, router]);
+  }, [isAuthenticated, router]);
 
   // Check for expired session parameter
   useEffect(() => {
@@ -39,7 +40,7 @@ function LoginForm() {
 
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email, password, rememberSession);
       router.push('/dashboard');
     } catch (err) {
       console.error('[Login] Authentication failed:', err.response?.data?.error || err.message);
@@ -209,7 +210,12 @@ function LoginForm() {
             color: 'var(--text-dim)',
           }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-              <input type="checkbox" defaultChecked style={{ accentColor: 'var(--accent-primary)' }} />
+              <input
+                type="checkbox"
+                checked={rememberSession}
+                onChange={(e) => setRememberSession(e.target.checked)}
+                style={{ accentColor: 'var(--accent-primary)' }}
+              />
               <span>Remember session</span>
             </label>
             <span>v1.0 Provider Core</span>
