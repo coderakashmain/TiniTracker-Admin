@@ -3,7 +3,8 @@ import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
-import api from '@/lib/api';
+import api, { fetchAll } from '@/lib/api';
+import { downloadCsv } from '@/lib/csv';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -50,11 +51,11 @@ function PlatformUsersPageInner({ initialSearch = "" }) {
     else setRefreshing(true);
 
     try {
-      const [uRes, hRes] = await Promise.all([
-        api.get('/users'),
+      const [allUsers, hRes] = await Promise.all([
+        fetchAll('/users', 'users'),
         api.get('/hospitals'),
       ]);
-      setUsers(uRes.data.users || []);
+      setUsers(allUsers);
       setHospitals(hRes.data.hospitals || []);
     } catch (err) {
       console.error('[Users] Failed to load users:', err.response?.data?.error || err.message);
@@ -137,24 +138,17 @@ function PlatformUsersPageInner({ initialSearch = "" }) {
     const headers = ['User ID', 'Name', 'Email', 'Role', 'Hospital Name', 'Hospital ID', 'Status', 'Reset Required', 'Joined Date'];
     const rows = filteredUsers.map(u => [
       u.id,
-      `"${(u.name || '').replace(/"/g, '""')}"`,
-      `"${u.email || ''}"`,
+      u.name || '',
+      u.email || '',
       u.role || 'staff',
-      `"${(u.Hospital?.name || '').replace(/"/g, '""')}"`,
+      u.Hospital?.name || '',
       u.hospital_id,
       u.is_blocked ? 'Suspended' : 'Active',
       u.force_password_change ? 'Yes' : 'No',
       u.createdAt ? u.createdAt.slice(0, 10) : '',
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `tinitraker_users_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv('users', headers, rows);
   };
 
   const filteredUsers = useMemo(() => {

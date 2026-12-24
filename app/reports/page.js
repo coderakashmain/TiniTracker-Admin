@@ -4,6 +4,9 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import { api } from '@/lib/api';
 
+// No live plan, or one that ends within 30 days.
+const needsRenewal = (h) => h.subscriptionStatus !== 'active' || h.daysRemaining <= 30;
+
 export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -519,7 +522,7 @@ export default function ReportsPage() {
                                 fontWeight: 600,
                                 color: h.subscriptionStatus === 'active' ? '#34d399' : '#f87171',
                               }}>
-                                {h.subscriptionStatus === 'active' ? '● Active' : '● Expired'}
+                                {h.subscriptionStatus === 'active' ? '● Active' : h.subscriptionStatus === 'none' ? '● No plan' : '● Expired'}
                               </span>
                             </div>
                           </td>
@@ -682,7 +685,7 @@ export default function ReportsPage() {
                           background: 'rgba(99, 102, 241, 0.2)',
                           color: '#a5b4fc',
                         }}>
-                          {pd.count} Hospitals
+                          {pd.count} {pd.count === 1 ? 'Hospital' : 'Hospitals'}
                         </span>
                       </div>
                     ))}
@@ -722,16 +725,16 @@ export default function ReportsPage() {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {hospitalPerformance.filter(h => h.daysRemaining !== null && h.daysRemaining <= 30).length === 0 ? (
+                {hospitalPerformance.filter(needsRenewal).length === 0 ? (
                   <div style={{ padding: '2rem', textAlign: 'center', color: '#34d399' }}>
                     <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>✓</div>
                     All hospital subscriptions are healthy with over 30 days remaining!
                   </div>
                 ) : (
                   hospitalPerformance
-                    .filter(h => h.daysRemaining !== null && h.daysRemaining <= 30)
+                    .filter(needsRenewal)
                     .map((h) => {
-                      const isCritical = h.daysRemaining <= 7;
+                      const isCritical = h.subscriptionStatus !== 'active' || h.daysRemaining <= 7;
                       return (
                         <div
                           key={h.id}
@@ -763,7 +766,7 @@ export default function ReportsPage() {
                               background: isCritical ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.2)',
                               color: isCritical ? '#f87171' : '#fbbf24',
                             }}>
-                              {h.daysRemaining <= 0 ? 'EXPIRED' : `Expires in ${h.daysRemaining} days`}
+                              {h.subscriptionStatus === 'none' ? 'NO PLAN' : h.subscriptionStatus !== 'active' ? 'EXPIRED' : h.daysRemaining === 0 ? 'Ends today' : `Expires in ${h.daysRemaining} days`}
                             </span>
 
                             <Link

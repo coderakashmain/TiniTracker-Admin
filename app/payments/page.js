@@ -2,7 +2,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
-import api from '@/lib/api';
+import api, { fetchAll } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { downloadCsv } from '@/lib/csv';
 
 function formatCurrency(val) {
   if (val === undefined || val === null) return '₹0';
@@ -22,7 +24,24 @@ function formatDate(dateStr) {
   }
 }
 
+const isRupees = (p) => (p.currency || 'INR').toUpperCase() === 'INR';
+
+// Today by the user's own clock: the latest payment date the form allows.
+const localToday = () => new Date().toLocaleDateString('en-CA');
+
+const emptyPayment = () => ({
+  id: null, // set when correcting a payment that is already recorded
+  hospital_id: '',
+  amount: '',
+  payment_date: localToday(),
+  method: 'UPI',
+  reference: '',
+  notes: '',
+});
+
 export default function PaymentsRevenuePage() {
+  const { admin } = useAuth();
+  const isSuperadmin = admin?.role === 'superadmin';
   const [revenueData, setRevenueData] = useState(null);
   const [payments, setPayments] = useState([]);
   const [hospitals, setHospitals] = useState([]);
@@ -36,15 +55,7 @@ export default function PaymentsRevenuePage() {
 
   // Record Payment Modal
   const [showRecordModal, setShowRecordModal] = useState(false);
-  const [recordForm, setRecordForm] = useState({
-    hospital_id: '',
-    amount: '',
-    currency: 'INR',
-    payment_date: new Date().toISOString().slice(0, 10),
-    method: 'UPI',
-    reference: '',
-    notes: '',
-  });
+  const [recordForm, setRecordForm] = useState(emptyPayment);
   const [recordLoading, setRecordLoading] = useState(false);
 
   const [toast, setToast] = useState(null);
@@ -58,14 +69,14 @@ export default function PaymentsRevenuePage() {
     else setRefreshing(true);
 
     try {
-      const [revRes, payRes, hospRes] = await Promise.all([
+      const [revRes, allPayments, hospRes] = await Promise.all([
         api.get('/revenue'),
-        api.get('/payments'),
+        fetchAll('/payments', 'payments', 500),
         api.get('/hospitals'),
       ]);
 
       setRevenueData(revRes.data);
-      setPayments(payRes.data.payments || []);
+      setPayments(allPayments);
       setHospitals(hospRes.data.hospitals || []);
     } catch (err) {
       console.error('[Payments] Failed to load payments and revenue data:', err.response?.data?.error || err.message);
@@ -90,18 +101,15 @@ export default function PaymentsRevenuePage() {
 
     setRecordLoading(true);
     try {
-      await api.post('/payments', recordForm);
-      showToast('Payment recorded successfully');
+      const { id, ...payment } = recordForm;
+      if (id) {
+        await api.patch(`/payments/${id}`, { ...payment, currency: 'INR' });
+      } else {
+        await api.post('/payments', payment);
+      }
+      showToast(id ? 'Payment updated' : 'Payment recorded successfully');
       setShowRecordModal(false);
-      setRecordForm({
-        hospital_id: '',
-        amount: '',
-        currency: 'INR',
-        payment_date: new Date().toISOString().slice(0, 10),
-        method: 'UPI',
-        reference: '',
-        notes: '',
-      });
+      setRecordForm(emptyPayment());
       loadData(true);
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to record payment', 'error');
@@ -110,29 +118,48 @@ export default function PaymentsRevenuePage() {
     }
   };
 
+  const openRecordModal = (payment = null) => {
+    setRecordForm(payment ? {
+      id: payment.id,
+      hospital_id: payment.hospital_id,
+      amount: String(Number(payment.amount)), // 1234.00 -> 1234
+      payment_date: payment.payment_date || '',
+      method: payment.method || 'other',
+      reference: payment.reference || '',
+      notes: payment.notes || '',
+    } : emptyPayment());
+    setShowRecordModal(true);
+  };
+
+  const handleDeletePayment = async (payment) => {
+    const amount = isRupees(payment) ? formatCurrency(payment.amount) : `${payment.currency} ${payment.amount}`;
+    if (!confirm(`Delete payment #${payment.id} of ${amount} from ${payment.Hospital?.name || 'this hospital'}? This can't be undone.`)) return;
+    try {
+      await api.delete(`/payments/${payment.id}`);
+      showToast('Payment deleted');
+      loadData(true);
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to delete payment', 'error');
+    }
+  };
+
   // Export to CSV
   const handleExportCSV = () => {
     if (filteredPayments.length === 0) return;
-    const headers = ['Receipt ID', 'Hospital Name', 'Amount (INR)', 'Payment Date', 'Method', 'Reference / UTR', 'Notes', 'Recorded Date'];
+    const headers = ['Receipt ID', 'Hospital Name', 'Amount', 'Currency', 'Payment Date', 'Method', 'Reference / UTR', 'Notes', 'Recorded Date'];
     const rows = filteredPayments.map(p => [
       p.id,
-      `"${(p.Hospital?.name || '').replace(/"/g, '""')}"`,
+      p.Hospital?.name || '',
       p.amount,
+      p.currency || 'INR',
       p.payment_date || '',
       p.method || '',
-      `"${(p.reference || '').replace(/"/g, '""')}"`,
-      `"${(p.notes || '').replace(/"/g, '""')}"`,
+      p.reference || '',
+      p.notes || '',
       p.createdAt ? p.createdAt.slice(0, 10) : '',
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `tinitraker_payments_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv('payments', headers, rows);
   };
 
   const filteredPayments = useMemo(() => {
@@ -155,6 +182,7 @@ export default function PaymentsRevenuePage() {
   }, [payments, search, methodFilter, hospitalFilter]);
 
   // Compute highest month for bar chart normalization
+  const otherCurrencyCount = payments.filter(p => !isRupees(p)).length;
   const monthlyTrend = revenueData?.monthlyTrend || [];
   const maxMonthValue = Math.max(...monthlyTrend.map(m => m.total), 1000);
 
@@ -200,7 +228,7 @@ export default function PaymentsRevenuePage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
-              onClick={() => setShowRecordModal(true)}
+              onClick={() => openRecordModal()}
               className="btn-primary"
               style={{ padding: '8px 16px', fontSize: '0.82rem' }}
             >
@@ -232,7 +260,9 @@ export default function PaymentsRevenuePage() {
               {loading ? '—' : formatCurrency(revenueData?.totalRevenue)}
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '8px' }}>
-              Cumulative platform billing
+              {otherCurrencyCount > 0
+                ? `${otherCurrencyCount} payment(s) not in rupees left out`
+                : 'Cumulative platform billing'}
             </div>
           </div>
 
@@ -487,18 +517,19 @@ export default function PaymentsRevenuePage() {
                   <th style={{ padding: '1rem' }}>Channel</th>
                   <th style={{ padding: '1rem' }}>Reference / UTR</th>
                   <th style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>Internal Notes</th>
+                  {isSuperadmin && <th style={{ padding: '1rem 1.5rem', textAlign: 'right' }}>Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan="7" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                    <td colSpan={isSuperadmin ? 8 : 7} style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                       Loading payment transactions...
                     </td>
                   </tr>
                 ) : filteredPayments.length === 0 ? (
                   <tr>
-                    <td colSpan="7" style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-dim)' }}>
+                    <td colSpan={isSuperadmin ? 8 : 7} style={{ padding: '3.5rem 1rem', textAlign: 'center', color: 'var(--text-dim)' }}>
                       <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>💳</div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                         No payment records found.
@@ -530,7 +561,7 @@ export default function PaymentsRevenuePage() {
 
                       <td style={{ padding: '1rem' }}>
                         <span style={{ fontWeight: 800, color: '#38bdf8', fontSize: '0.92rem' }}>
-                          {formatCurrency(p.amount)}
+                          {isRupees(p) ? formatCurrency(p.amount) : Number(p.amount).toLocaleString('en-IN')}
                         </span>
                         <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginLeft: '4px' }}>
                           {p.currency || 'INR'}
@@ -554,6 +585,17 @@ export default function PaymentsRevenuePage() {
                       <td style={{ padding: '1rem 1.5rem', textAlign: 'right', color: 'var(--text-dim)', fontSize: '0.78rem' }}>
                         {p.notes || '—'}
                       </td>
+
+                      {isSuperadmin && (
+                        <td style={{ padding: '1rem 1.5rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <button onClick={() => openRecordModal(p)} className="btn-ghost" style={{ padding: '5px 8px', fontSize: '0.74rem' }}>
+                            ✏️ Edit
+                          </button>
+                          <button onClick={() => handleDeletePayment(p)} className="btn-ghost" style={{ padding: '5px 8px', fontSize: '0.74rem', color: '#fb7185' }}>
+                            Delete
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -586,7 +628,7 @@ export default function PaymentsRevenuePage() {
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#ffffff' }}>
-                  Record Payment
+                  {recordForm.id ? `Edit Payment #${recordForm.id}` : 'Record Payment'}
                 </h3>
                 <button onClick={() => setShowRecordModal(false)} className="btn-ghost">✕</button>
               </div>
@@ -609,29 +651,18 @@ export default function PaymentsRevenuePage() {
                   </select>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.75rem' }}>
-                  <div>
-                    <label className="input-label">Remittance Amount (₹) *</label>
-                    <input
-                      type="number"
-                      min="1"
-                      step="0.01"
-                      required
-                      placeholder="e.g. 25000"
-                      className="input-field"
-                      value={recordForm.amount}
-                      onChange={(e) => setRecordForm({ ...recordForm, amount: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="input-label">Currency</label>
-                    <input
-                      type="text"
-                      className="input-field"
-                      value={recordForm.currency}
-                      onChange={(e) => setRecordForm({ ...recordForm, currency: e.target.value })}
-                    />
-                  </div>
+                <div>
+                  <label className="input-label">Remittance Amount (₹) *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    placeholder="e.g. 25000"
+                    className="input-field"
+                    value={recordForm.amount}
+                    onChange={(e) => setRecordForm({ ...recordForm, amount: e.target.value })}
+                  />
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -641,6 +672,7 @@ export default function PaymentsRevenuePage() {
                       type="date"
                       required
                       className="input-field"
+                      max={localToday()}
                       value={recordForm.payment_date}
                       onChange={(e) => setRecordForm({ ...recordForm, payment_date: e.target.value })}
                     />
@@ -656,6 +688,7 @@ export default function PaymentsRevenuePage() {
                       <option value="bank_transfer">Bank Transfer (NEFT/RTGS)</option>
                       <option value="cash">Cash</option>
                       <option value="cheque">Cheque</option>
+                      <option value="card">Card</option>
                       <option value="razorpay">Razorpay Gateway</option>
                       <option value="other">Other</option>
                     </select>
@@ -668,6 +701,7 @@ export default function PaymentsRevenuePage() {
                     type="text"
                     placeholder="e.g. UTR2026090123"
                     className="input-field"
+                    maxLength={100}
                     value={recordForm.reference}
                     onChange={(e) => setRecordForm({ ...recordForm, reference: e.target.value })}
                   />
@@ -689,7 +723,7 @@ export default function PaymentsRevenuePage() {
                     Cancel
                   </button>
                   <button type="submit" disabled={recordLoading} className="btn-primary">
-                    {recordLoading ? 'Recording...' : 'Record Payment Receipt'}
+                    {recordLoading ? 'Saving...' : recordForm.id ? 'Save Changes' : 'Record Payment Receipt'}
                   </button>
                 </div>
               </form>

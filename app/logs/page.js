@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
+import { downloadCsv } from '@/lib/csv';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -117,21 +118,14 @@ export default function AuditLogsPage() {
     const rows = logs.map(l => [
       l.id,
       l.type,
-      `"${(l.description || '').replace(/"/g, '""')}"`,
-      `"${(l.hospital?.name || '').replace(/"/g, '""')}"`,
+      l.description || '',
+      l.hospital?.name || '',
       l.hospital?.id || '',
-      `"${(l.user?.name || '').replace(/"/g, '""')}"`,
+      l.user?.name || '',
       l.time || '',
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `tinitraker_audit_logs_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv('audit_logs', headers, rows);
   };
 
   const getBadgeClass = (type) => {

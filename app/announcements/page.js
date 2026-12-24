@@ -652,7 +652,7 @@ export default function AnnouncementsPage() {
                   placeholder="e.g. Scheduled Infrastructure Upgrade / Emergency Advisory"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  maxLength={200}
+                  maxLength={180}
                   required
                   style={{
                     width: '100%',
@@ -914,7 +914,7 @@ export default function AnnouncementsPage() {
             </h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: '1.5', margin: '0 0 1.25rem 0' }}>
               Are you sure you want to remove the broadcast <strong>&quot;{deleteTarget.title}&quot;</strong>?
-              This action cannot be undone.
+              It will also disappear from the hospitals that received it. This action cannot be undone.
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>

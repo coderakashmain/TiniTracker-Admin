@@ -383,9 +383,10 @@ export default function SettingsPage() {
                     </label>
                     <input
                       type="number"
-                      min={0}
-                      max={90}
-                      value={form.default_trial_days}
+                      min={1}
+                      max={3650}
+                      required
+                      value={form.default_trial_days || ''}
                       onChange={(e) => setForm({ ...form, default_trial_days: Number(e.target.value) })}
                       style={{
                         width: '100%',

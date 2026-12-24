@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
+import { downloadCsv } from '@/lib/csv';
 import { useAuth } from '@/lib/auth';
 
 function formatDate(dateStr) {
@@ -110,28 +111,21 @@ function HospitalsListPageInner({ initialSearch = "" }) {
     const headers = ['ID', 'Hospital Name', 'Address', 'Phone', 'Admin Name', 'Admin Email', 'Plan', 'Plan Starts', 'Plan Ends', 'Status', 'Users Count', 'Patients Count', 'Registered Date'];
     const rows = filteredHospitals.map(h => [
       h.id,
-      `"${(h.name || '').replace(/"/g, '""')}"`,
-      `"${(h.address || '').replace(/"/g, '""')}"`,
-      `"${h.phone || ''}"`,
-      `"${(h.admin_name || '').replace(/"/g, '""')}"`,
-      `"${h.admin_email || ''}"`,
+      h.name || '',
+      h.address || '',
+      h.phone || '',
+      h.admin_name || '',
+      h.admin_email || '',
       h.subscription?.plan || 'None',
       h.subscription?.starts_at || '',
       h.subscription?.ends_at || '',
-      h.is_blocked ? 'Blocked' : (h.subscription?.expired ? 'Expired' : 'Active'),
+      h.is_blocked ? 'Blocked' : !h.subscription ? 'No active plan' : h.subscription.expired ? 'Expired' : 'Active',
       h.user_count || 0,
       h.patient_count || 0,
       h.createdAt ? h.createdAt.slice(0, 10) : '',
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `tinitraker_hospitals_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv('hospitals', headers, rows);
   };
 
   // Filter and sort logic
@@ -379,7 +373,7 @@ function HospitalsListPageInner({ initialSearch = "" }) {
                 <option value="ALL">All Operational Statuses</option>
                 <option value="ACTIVE">Active & Operational</option>
                 <option value="EXPIRING_SOON">Expiring in &lt; 30 Days</option>
-                <option value="EXPIRED">Expired Subscriptions</option>
+                <option value="EXPIRED">Expired or No Plan</option>
                 <option value="BLOCKED">Blocked / Suspended</option>
               </select>
             </div>
@@ -559,6 +553,10 @@ function HospitalsListPageInner({ initialSearch = "" }) {
                           {h.is_blocked ? (
                             <span className="badge badge-rose">
                               ⛔ Blocked
+                            </span>
+                          ) : !h.subscription || h.subscription.expired ? (
+                            <span className="badge badge-amber" title="Staff can't sign in until a plan is active">
+                              ⚠️ {h.subscription ? 'Expired' : 'No active plan'}
                             </span>
                           ) : (
                             <span className="badge badge-emerald">

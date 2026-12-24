@@ -24,10 +24,15 @@ function formatCurrency(val) {
   return '₹' + Number(val).toLocaleString('en-IN');
 }
 
+const isRupees = (p) => (p.currency || 'INR').toUpperCase() === 'INR';
+
 // Months covered by one billing cycle; used to prefill the duration field.
 const CYCLE_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 };
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
+
+// Today by the user's own clock: the latest date the date pickers allow.
+const localToday = () => new Date().toLocaleDateString('en-CA');
 
 /** Add months to a YYYY-MM-DD date, keeping month-end dates in the right month. */
 function addMonths(dateStr, months) {
@@ -42,6 +47,8 @@ function addDays(dateStr, days) {
   if (!dateStr) return '';
   return new Date(Date.parse(dateStr) + days * 86400000).toISOString().slice(0, 10);
 }
+
+const emptyPayment = () => ({ amount: '', method: 'UPI', reference: '', payment_date: localToday(), notes: '' });
 
 export default function HospitalDetailPage() {
   const { admin } = useAuth();
@@ -65,7 +72,7 @@ export default function HospitalDetailPage() {
   const [renewLoading, setRenewLoading] = useState(false);
 
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentForm, setPaymentForm] = useState({ amount: '', currency: 'INR', method: 'UPI', reference: '', payment_date: new Date().toISOString().slice(0, 10), notes: '' });
+  const [paymentForm, setPaymentForm] = useState(emptyPayment);
   const [paymentLoading, setPaymentLoading] = useState(false);
 
   const [showBlockModal, setShowBlockModal] = useState(false);
@@ -214,7 +221,6 @@ export default function HospitalDetailPage() {
     try {
       await api.post(`/hospitals/${id}/payments`, {
         amount: paymentForm.amount,
-        currency: paymentForm.currency,
         payment_date: paymentForm.payment_date,
         method: paymentForm.method,
         reference: paymentForm.reference,
@@ -224,6 +230,7 @@ export default function HospitalDetailPage() {
 
       showToast('Payment recorded successfully');
       setShowPaymentModal(false);
+      setPaymentForm(emptyPayment());
       fetchDetail(true);
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to record payment', 'error');
@@ -282,7 +289,7 @@ export default function HospitalDetailPage() {
     renewForm.carryOver ? daysToCarry : 0
   );
 
-  const totalPayments = (hospital.payments || []).reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
+  const totalPayments = (hospital.payments || []).filter(isRupees).reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
 
   return (
     <AdminLayout onRefreshData={() => fetchDetail(true)} isRefreshing={refreshing}>
@@ -363,8 +370,10 @@ export default function HospitalDetailPage() {
                   </span>
                   {hospital.is_blocked ? (
                     <span className="badge badge-rose">⛔ Suspended</span>
-                  ) : sub?.ends_at < today ? (
-                    <span className="badge badge-amber">⚠️ Expired</span>
+                  ) : !hospital.active_subscription ? (
+                    <span className="badge badge-amber" title="Staff can't sign in until a plan is active">
+                      ⚠️ {sub?.is_active ? 'Expired' : 'No active plan'}
+                    </span>
                   ) : (
                     <span className="badge badge-emerald">✓ Operational</span>
                   )}
@@ -547,7 +556,7 @@ export default function HospitalDetailPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text-dim)' }}>Suspension Status</span>
                   <span style={{ fontWeight: 600, color: hospital.is_blocked ? '#fb7185' : '#34d399' }}>
-                    {hospital.is_blocked ? 'Suspended (Access Denied)' : 'Active (Login Enabled)'}
+                    {hospital.is_blocked ? 'Suspended (Access Denied)' : 'Not suspended'}
                   </span>
                 </div>
               </div>
@@ -630,7 +639,9 @@ export default function HospitalDetailPage() {
                         </span>
                       </td>
                       <td style={{ padding: '1rem' }}>
-                        {u.force_password_change ? (
+                        {u.is_blocked ? (
+                          <span style={{ fontSize: '0.74rem', color: '#fb7185' }}>⛔ Suspended</span>
+                        ) : u.force_password_change ? (
                           <span style={{ fontSize: '0.74rem', color: '#fbbf24' }}>⚠️ Password reset pending</span>
                         ) : (
                           <span style={{ fontSize: '0.74rem', color: '#34d399' }}>✓ Verified active</span>
@@ -767,7 +778,7 @@ export default function HospitalDetailPage() {
                       <tr key={p.id} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.04)' }}>
                         <td style={{ padding: '1rem 1.5rem' }}>
                           <span style={{ fontWeight: 800, color: '#38bdf8', fontSize: '0.95rem' }}>
-                            {formatCurrency(p.amount)}
+                            {isRupees(p) ? formatCurrency(p.amount) : Number(p.amount).toLocaleString('en-IN')}
                           </span>
                           <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginLeft: '4px' }}>{p.currency || 'INR'}</span>
                         </td>
@@ -958,6 +969,7 @@ export default function HospitalDetailPage() {
                       type="date"
                       required
                       className="input-field"
+                      max={localToday()}
                       value={renewForm.starts_at}
                       onChange={(e) => setRenewForm({ ...renewForm, starts_at: e.target.value })}
                     />
@@ -1047,29 +1059,18 @@ export default function HospitalDetailPage() {
               </div>
 
               <form onSubmit={handleRecordPayment} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.75rem' }}>
-                  <div>
-                    <label className="input-label">Amount (₹) *</label>
-                    <input
-                      type="number"
-                      min="1"
-                      step="0.01"
-                      required
-                      placeholder="e.g. 15000"
-                      className="input-field"
-                      value={paymentForm.amount}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="input-label">Currency</label>
-                    <input
-                      type="text"
-                      className="input-field"
-                      value={paymentForm.currency}
-                      onChange={(e) => setPaymentForm({ ...paymentForm, currency: e.target.value })}
-                    />
-                  </div>
+                <div>
+                  <label className="input-label">Amount (₹) *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    placeholder="e.g. 15000"
+                    className="input-field"
+                    value={paymentForm.amount}
+                    onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+                  />
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -1079,6 +1080,7 @@ export default function HospitalDetailPage() {
                       type="date"
                       required
                       className="input-field"
+                      max={localToday()}
                       value={paymentForm.payment_date}
                       onChange={(e) => setPaymentForm({ ...paymentForm, payment_date: e.target.value })}
                     />
@@ -1106,6 +1108,7 @@ export default function HospitalDetailPage() {
                     type="text"
                     placeholder="e.g. UTR1982736412"
                     className="input-field"
+                    maxLength={100}
                     value={paymentForm.reference}
                     onChange={(e) => setPaymentForm({ ...paymentForm, reference: e.target.value })}
                   />

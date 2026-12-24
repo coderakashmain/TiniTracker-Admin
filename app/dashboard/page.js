@@ -36,6 +36,15 @@ function getRelativeTime(timestamp) {
   }
 }
 
+// Keys match the plan names the API counts by.
+const PLAN_TIERS = [
+  { key: 'free_trial', label: 'Free Trial', color: '#6366f1', text: '#a5b4fc' },
+  { key: 'starter', label: 'Starter Clinic', color: '#06b6d4', text: '#67e8f9' },
+  { key: 'professional', label: 'Professional Hospital', color: '#10b981', text: '#6ee7b7' },
+  { key: 'enterprise', label: 'Enterprise Network', color: '#8b5cf6', text: '#c4b5fd' },
+  { key: 'none', label: 'No active plan', color: '#64748b', text: '#cbd5e1' },
+];
+
 export default function DashboardPage() {
   const { admin } = useAuth();
   const [stats, setStats] = useState(null);
@@ -444,7 +453,7 @@ export default function DashboardPage() {
                 Subscription Tier Distribution
               </h2>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                Breakdown of active hospital tenants by contracted subscription tier.
+                Every hospital counted once, by the plan it is on now.
               </p>
             </div>
             <span className="badge badge-indigo">
@@ -464,36 +473,13 @@ export default function DashboardPage() {
           }}>
             {totalWithPlans > 0 ? (
               <>
-                <div style={{
-                  width: `${((plans.free_trial || 0) / totalWithPlans) * 100}%`,
-                  backgroundColor: '#6366f1',
-                  transition: 'width 0.5s ease',
-                }} title={`Free Trial: ${plans.free_trial || 0}`} />
-                <div style={{
-                  width: `${((plans.monthly || 0) / totalWithPlans) * 100}%`,
-                  backgroundColor: '#06b6d4',
-                  transition: 'width 0.5s ease',
-                }} title={`Monthly: ${plans.monthly || 0}`} />
-                <div style={{
-                  width: `${((plans.quarterly || 0) / totalWithPlans) * 100}%`,
-                  backgroundColor: '#10b981',
-                  transition: 'width 0.5s ease',
-                }} title={`Quarterly: ${plans.quarterly || 0}`} />
-                <div style={{
-                  width: `${((plans.yearly || 0) / totalWithPlans) * 100}%`,
-                  backgroundColor: '#8b5cf6',
-                  transition: 'width 0.5s ease',
-                }} title={`Yearly: ${plans.yearly || 0}`} />
-                <div style={{
-                  width: `${((plans.custom || 0) / totalWithPlans) * 100}%`,
-                  backgroundColor: '#f59e0b',
-                  transition: 'width 0.5s ease',
-                }} title={`Custom: ${plans.custom || 0}`} />
-                <div style={{
-                  width: `${((plans.none || 0) / totalWithPlans) * 100}%`,
-                  backgroundColor: '#64748b',
-                  transition: 'width 0.5s ease',
-                }} title={`Unsubscribed: ${plans.none || 0}`} />
+                {PLAN_TIERS.map((tier) => (
+                  <div key={tier.key} style={{
+                    width: `${((plans[tier.key] || 0) / totalWithPlans) * 100}%`,
+                    backgroundColor: tier.color,
+                    transition: 'width 0.5s ease',
+                  }} title={`${tier.label}: ${plans[tier.key] || 0}`} />
+                ))}
               </>
             ) : (
               <div style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.08)' }} />
@@ -506,55 +492,17 @@ export default function DashboardPage() {
             gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
             gap: '1rem',
           }}>
-            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', backgroundColor: 'rgba(99, 102, 241, 0.08)', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 600, color: '#a5b4fc' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#6366f1' }} />
-                Free Trial
+            {PLAN_TIERS.map((tier) => (
+              <div key={tier.key} style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', backgroundColor: `${tier.color}14`, border: `1px solid ${tier.color}33` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 600, color: tier.text }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: tier.color }} />
+                  {tier.label}
+                </div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#ffffff', marginTop: '6px' }}>
+                  {plans[tier.key] || 0}
+                </div>
               </div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#ffffff', marginTop: '6px' }}>
-                {plans.free_trial || 0}
-              </div>
-            </div>
-
-            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', backgroundColor: 'rgba(6, 182, 212, 0.08)', border: '1px solid rgba(6, 182, 212, 0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 600, color: '#67e8f9' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#06b6d4' }} />
-                Monthly Standard
-              </div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#ffffff', marginTop: '6px' }}>
-                {plans.monthly || 0}
-              </div>
-            </div>
-
-            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', backgroundColor: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 600, color: '#6ee7b7' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#10b981' }} />
-                Quarterly Pro
-              </div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#ffffff', marginTop: '6px' }}>
-                {plans.quarterly || 0}
-              </div>
-            </div>
-
-            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', backgroundColor: 'rgba(139, 92, 246, 0.08)', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 600, color: '#c4b5fd' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#8b5cf6' }} />
-                Annual Enterprise
-              </div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#ffffff', marginTop: '6px' }}>
-                {plans.yearly || 0}
-              </div>
-            </div>
-
-            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-md)', backgroundColor: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', fontWeight: 600, color: '#fcd34d' }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#f59e0b' }} />
-                Custom Tier
-              </div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#ffffff', marginTop: '6px' }}>
-                {plans.custom || 0}
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 

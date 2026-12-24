@@ -1,8 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 
-export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
+// Days one billing cycle covers, the same as the backend.
+const CYCLE_DAYS = { monthly: 30, quarterly: 90, yearly: 365 };
+
+export default function CreateHospitalModal({ onClose, onSuccess }) {
   const [form, setForm] = useState({
     hospital_name: '',
     city: '',
@@ -14,16 +17,30 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
     admin_password: '',
     plan: 'free_trial',
     billing_cycle: 'monthly',
-    trial_days: 14,
+    trial_days: null, // null until typed: the plan's usual length
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  if (!isOpen) return null;
+  const [defaultTrialDays, setDefaultTrialDays] = useState(14);
+
+  useEffect(() => {
+    api.get('/settings')
+      .then((res) => setDefaultTrialDays(Number(res.data.settings?.default_trial_days) || 14))
+      .catch(() => {}); // the backend applies the setting anyway
+  }, []);
+
+  const isTrial = form.plan === 'free_trial';
+  const usualDays = isTrial ? defaultTrialDays : CYCLE_DAYS[form.billing_cycle];
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  };
+
+  // Another plan or cycle has another usual length.
+  const handlePlanChange = (field) => (e) => {
+    setForm((prev) => ({ ...prev, [field]: e.target.value, trial_days: null }));
   };
 
   const handleSubmit = async (e) => {
@@ -66,9 +83,7 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
       justifyContent: 'center',
       padding: '1rem',
       animation: 'fadeIn 0.2s ease',
-    }}
-    onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
+    }}>
       <div style={{
         width: '100%',
         maxWidth: 620,
@@ -217,7 +232,8 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="Temporary password"
+                  minLength={8}
+                  placeholder="Temporary password (min 8 characters)"
                   className="input-field"
                   style={{ paddingRight: '45px' }}
                   value={form.admin_password}
@@ -265,7 +281,7 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
                 <select
                   className="input-field"
                   value={form.plan}
-                  onChange={handleChange('plan')}
+                  onChange={handlePlanChange('plan')}
                 >
                   <option value="free_trial">Free Trial</option>
                   <option value="starter">Starter Clinic</option>
@@ -279,8 +295,9 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
                   type="number"
                   min="1"
                   max="3650"
+                  required
                   className="input-field"
-                  value={form.trial_days}
+                  value={form.trial_days ?? usualDays}
                   onChange={handleChange('trial_days')}
                 />
               </div>
@@ -290,7 +307,7 @@ export default function CreateHospitalModal({ isOpen, onClose, onSuccess }) {
               <select
                 className="input-field"
                 value={form.billing_cycle}
-                onChange={handleChange('billing_cycle')}
+                onChange={handlePlanChange('billing_cycle')}
               >
                 <option value="monthly">Monthly</option>
                 <option value="quarterly">Quarterly</option>

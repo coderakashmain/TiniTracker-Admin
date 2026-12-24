@@ -3,7 +3,8 @@ import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
-import api from '@/lib/api';
+import api, { fetchAll } from '@/lib/api';
+import { downloadCsv } from '@/lib/csv';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -49,8 +50,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
     else setRefreshing(true);
 
     try {
-      const res = await api.get('/subscriptions');
-      setSubscriptions(res.data.subscriptions || []);
+      setSubscriptions(await fetchAll('/subscriptions', 'subscriptions', 500));
     } catch (err) {
       console.error('[Subscriptions] Failed to load subscriptions:', err.response?.data?.error || err.message);
       showToast(err.response?.data?.error || 'Failed to load subscriptions', 'error');
@@ -159,10 +159,10 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
   };
 
   const selectAll = () => {
-    if (selectedIds.length === filteredSubscriptions.length) {
+    if (selectedIds.length === extendableSubscriptions.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(filteredSubscriptions.map(s => s.id));
+      setSelectedIds(extendableSubscriptions.map(s => s.id));
     }
   };
 
@@ -172,24 +172,17 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
     const headers = ['Sub ID', 'Hospital Name', 'Plan', 'Starts At', 'Ends At', 'Days Left', 'Active', 'Notes', 'Created Date'];
     const rows = filteredSubscriptions.map(s => [
       s.id,
-      `"${(s.hospital?.name || '').replace(/"/g, '""')}"`,
+      s.hospital?.name || '',
       s.plan,
       s.starts_at || '',
       s.ends_at || '',
       s.days_left ?? '',
       s.is_active ? 'Yes' : 'No',
-      `"${(s.notes || '').replace(/"/g, '""')}"`,
+      s.notes || '',
       s.createdAt ? s.createdAt.slice(0, 10) : '',
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `tinitraker_subscriptions_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv('subscriptions', headers, rows);
   };
 
   const today = new Date().toISOString().slice(0, 10);
@@ -220,6 +213,11 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
       return true;
     });
   }, [subscriptions, search, planFilter, statusFilter]);
+
+  // An old plan whose hospital has since moved to another one can't be extended.
+  const hospitalsWithPlan = new Set(subscriptions.filter(s => s.is_active).map(s => s.hospital_id));
+  const isReplaced = (s) => !s.is_active && hospitalsWithPlan.has(s.hospital_id);
+  const extendableSubscriptions = filteredSubscriptions.filter(s => !isReplaced(s));
 
   const activeCount = subscriptions.filter(s => s.is_active && !s.expired).length;
   const expiringSoonCount = subscriptions.filter(s => s.is_active && !s.expired && s.days_left <= 30).length;
@@ -575,7 +573,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
                 <option value="ACTIVE">Active & Operational</option>
                 <option value="EXPIRING_SOON">Expiring in &lt; 30 Days</option>
                 <option value="EXPIRED">Expired Subscriptions</option>
-                <option value="INACTIVE">Deactivated Manually</option>
+                <option value="INACTIVE">Deactivated or Replaced</option>
               </select>
             </div>
           </div>
@@ -590,7 +588,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
                   <th style={{ padding: '1rem', width: '40px', textAlign: 'center' }}>
                     <input
                       type="checkbox"
-                      checked={filteredSubscriptions.length > 0 && selectedIds.length === filteredSubscriptions.length}
+                      checked={extendableSubscriptions.length > 0 && selectedIds.length === extendableSubscriptions.length}
                       onChange={selectAll}
                       style={{ accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
                     />
@@ -638,6 +636,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
                           <input
                             type="checkbox"
                             checked={isSelected}
+                            disabled={isReplaced(s)}
                             onChange={() => toggleSelect(s.id)}
                             style={{ accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
                           />
@@ -672,7 +671,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
                         <td style={{ padding: '1rem' }}>
                           <div>
                             <span className={`badge ${!s.is_active ? 'badge-muted' : isExp ? 'badge-rose' : isSoon ? 'badge-amber' : 'badge-emerald'}`}>
-                              {!s.is_active ? 'Deactivated' : isExp ? 'Expired' : isSoon ? `${s.days_left}d left` : 'Active'}
+                              {isReplaced(s) ? 'Replaced' : !s.is_active ? 'Deactivated' : isExp ? 'Expired' : isSoon ? `${s.days_left}d left` : 'Active'}
                             </span>
                             {s.is_active && !isExp && (
                               <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: '3px' }}>
@@ -690,9 +689,10 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                             <button
                               onClick={() => handleQuickExtend(s.id)}
+                              disabled={isReplaced(s)}
                               className="btn-secondary"
-                              style={{ padding: '5px 9px', fontSize: '0.74rem' }}
-                              title="Instantly extend end date by 30 days"
+                              style={{ padding: '5px 9px', fontSize: '0.74rem', ...(isReplaced(s) && { opacity: 0.4, cursor: 'not-allowed' }) }}
+                              title={isReplaced(s) ? 'This hospital has a newer plan. Extend that one instead.' : 'Instantly extend end date by 30 days'}
                             >
                               +30 Days
                             </button>

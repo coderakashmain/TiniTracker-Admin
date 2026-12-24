@@ -114,14 +114,13 @@ export default function AdminLayout({ children, title, subtitle, onRefreshData, 
       </div>
 
       {/* Global Create Hospital Modal */}
-      <CreateHospitalModal
-        isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
-        onSuccess={() => {
-          setShowCreateModal(false);
-          onRefreshData?.();
-        }}
-      />
+      {/* Mounted only while open, so the next hospital starts with an empty form */}
+      {showCreateModal && (
+        <CreateHospitalModal
+          onClose={() => setShowCreateModal(false)}
+          onSuccess={() => onRefreshData?.()}
+        />
+      )}
     </div>
   );
 }

@@ -437,24 +437,26 @@ export default function AdminsPage() {
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                         {currentAdmin?.role === 'superadmin' && (
                           <>
-                            <button
-                              onClick={() => {
-                                setEditingAdmin({ ...adminItem, newPassword: '' });
-                                setFormError('');
-                              }}
-                              style={{
-                                padding: '5px 10px',
-                                fontSize: '0.75rem',
-                                fontWeight: 600,
-                                background: 'rgba(255, 255, 255, 0.05)',
-                                border: '1px solid var(--border-subtle)',
-                                borderRadius: '6px',
-                                color: 'var(--text-muted)',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              ✏️ Edit
-                            </button>
+                            {!adminItem.is_env_managed && (
+                              <button
+                                onClick={() => {
+                                  setEditingAdmin({ ...adminItem, newPassword: '' });
+                                  setFormError('');
+                                }}
+                                style={{
+                                  padding: '5px 10px',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 600,
+                                  background: 'rgba(255, 255, 255, 0.05)',
+                                  border: '1px solid var(--border-subtle)',
+                                  borderRadius: '6px',
+                                  color: 'var(--text-muted)',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                ✏️ Edit
+                              </button>
+                            )}
 
                             {adminItem.is_env_managed ? (
                               <span
@@ -870,7 +872,7 @@ export default function AdminsPage() {
                 </label>
                 <input
                   type="password"
-                  placeholder="New password (min 6 chars)..."
+                  placeholder="New password (min 8 chars)..."
                   value={editingAdmin.newPassword || ''}
                   onChange={(e) => setEditingAdmin({ ...editingAdmin, newPassword: e.target.value })}
                   style={{
