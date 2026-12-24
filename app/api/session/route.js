@@ -67,8 +67,35 @@ export async function POST(request) {
   return res;
 }
 
-export async function DELETE() {
-  const res = NextResponse.json({ success: true });
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+
+/** True only when the backend says this token no longer works. */
+async function isTokenRefused(token) {
+  try {
+    const res = await fetch(`${API_BASE}/api/provider/auth/me`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    });
+    return res.status === 401 || res.status === 403;
+  } catch {
+    return false; // backend unreachable: that says nothing about the login
+  }
+}
+
+/**
+ * Sign out. With ?ifInvalid=1 the cookie is only cleared when its login really
+ * stopped working: all tabs share the cookie, so a late 401 in one tab must not
+ * erase a login just made in another.
+ */
+export async function DELETE(request) {
+  if (request.nextUrl.searchParams.get('ifInvalid')) {
+    const token = request.cookies.get(COOKIE_NAME)?.value;
+    if (!token) return NextResponse.json({ signedOut: true });
+    if (!(await isTokenRefused(token))) return NextResponse.json({ signedOut: false });
+  }
+
+  const res = NextResponse.json({ success: true, signedOut: true });
   res.cookies.set(COOKIE_NAME, '', { ...cookieOptions(), maxAge: 0 });
   return res;
 }
