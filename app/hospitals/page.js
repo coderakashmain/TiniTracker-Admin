@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -19,6 +20,8 @@ function formatDate(dateStr) {
 }
 
 function HospitalsListPageInner({ initialSearch = "" }) {
+  const { admin } = useAuth();
+  const isSuperadmin = admin?.role === 'superadmin';
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -197,7 +200,7 @@ function HospitalsListPageInner({ initialSearch = "" }) {
             position: 'fixed',
             top: '80px',
             right: '24px',
-            zIndex: 150,
+            zIndex: 300,
             padding: '12px 18px',
             borderRadius: 'var(--radius-md)',
             backgroundColor: toast.type === 'error' ? 'rgba(244, 63, 94, 0.95)' : 'rgba(16, 185, 129, 0.95)',
@@ -589,20 +592,23 @@ function HospitalsListPageInner({ initialSearch = "" }) {
                               {h.is_blocked ? 'Unblock' : 'Block'}
                             </button>
 
-                            <button
-                              onClick={() => setDeleteModal({ open: true, hospital: h, confirmInput: '', loading: false, error: '' })}
-                              className="btn-ghost"
-                              style={{
-                                padding: '5px 8px',
-                                fontSize: '0.76rem',
-                                color: 'var(--text-dim)',
-                              }}
-                              title="Delete hospital (Cascade)"
-                              onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent-rose)'}
-                              onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-dim)'}
-                            >
-                              🗑️
-                            </button>
+                            {/* The backend only lets superadmins delete a hospital. */}
+                            {isSuperadmin && (
+                              <button
+                                onClick={() => setDeleteModal({ open: true, hospital: h, confirmInput: '', loading: false, error: '' })}
+                                className="btn-ghost"
+                                style={{
+                                  padding: '5px 8px',
+                                  fontSize: '0.76rem',
+                                  color: 'var(--text-dim)',
+                                }}
+                                title="Delete hospital (Cascade)"
+                                onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent-rose)'}
+                                onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-dim)'}
+                              >
+                                🗑️
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

@@ -1,9 +1,10 @@
 'use client';
-import { useState, useEffect, useCallback, use } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -23,7 +24,28 @@ function formatCurrency(val) {
   return '₹' + Number(val).toLocaleString('en-IN');
 }
 
+// Months covered by one billing cycle; used to prefill the duration field.
+const CYCLE_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 };
+
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+/** Add months to a YYYY-MM-DD date, keeping month-end dates in the right month. */
+function addMonths(dateStr, months) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  if (!y || !m || !d || !months) return '';
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay))).toISOString().slice(0, 10);
+}
+
+/** Add days to a YYYY-MM-DD date. */
+function addDays(dateStr, days) {
+  if (!dateStr) return '';
+  return new Date(Date.parse(dateStr) + days * 86400000).toISOString().slice(0, 10);
+}
+
 export default function HospitalDetailPage() {
+  const { admin } = useAuth();
+  const isSuperadmin = admin?.role === 'superadmin';
   const router = useRouter();
   const params = useParams();
   const id = params?.id;
@@ -39,7 +61,7 @@ export default function HospitalDetailPage() {
   const [editLoading, setEditLoading] = useState(false);
 
   const [showRenewModal, setShowRenewModal] = useState(false);
-  const [renewForm, setRenewForm] = useState({ plan: 'monthly', starts_at: new Date().toISOString().slice(0, 10), durationMonths: 1, notes: '' });
+  const [renewForm, setRenewForm] = useState({ plan: 'starter', billing_cycle: 'monthly', starts_at: todayStr(), durationMonths: 1, carryOver: true, notes: '' });
   const [renewLoading, setRenewLoading] = useState(false);
 
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -153,24 +175,29 @@ export default function HospitalDetailPage() {
     }
   };
 
+  const openRenewModal = () => {
+    const current = hospital?.active_subscription;
+    const plan = current && current.plan !== 'free_trial' ? current.plan : 'starter';
+    const cycle = CYCLE_MONTHS[current?.billing_cycle] ? current.billing_cycle : 'monthly';
+    setRenewForm({ plan, billing_cycle: cycle, starts_at: todayStr(), durationMonths: CYCLE_MONTHS[cycle], carryOver: true, notes: '' });
+    setShowRenewModal(true);
+  };
+
   // Handle Create / Renew Subscription
   const handleCreateSubscription = async (e) => {
     e.preventDefault();
     setRenewLoading(true);
     try {
-      const start = new Date(renewForm.starts_at);
-      const end = new Date(start);
-      end.setMonth(end.getMonth() + Number(renewForm.durationMonths));
-      const ends_at = end.toISOString().slice(0, 10);
-
-      await api.post(`/hospitals/${id}/subscriptions`, {
+      const res = await api.post(`/hospitals/${id}/subscriptions`, {
         plan: renewForm.plan,
+        billing_cycle: renewForm.billing_cycle,
         starts_at: renewForm.starts_at,
-        ends_at,
+        ends_at: addMonths(renewForm.starts_at, Number(renewForm.durationMonths)),
+        carry_over: renewForm.carryOver,
         notes: renewForm.notes,
       });
 
-      showToast('New subscription activated successfully');
+      showToast(`New subscription activated. Valid until ${formatDate(res.data.ends_at)}`);
       setShowRenewModal(false);
       fetchDetail(true);
     } catch (err) {
@@ -243,6 +270,18 @@ export default function HospitalDetailPage() {
     daysLeft = Math.max(0, Math.ceil(diff));
   }
 
+  // Days still left on the running plan that a renewal would add on top. Mirrors
+  // the calculation in the backend's POST /provider/hospitals/[id]/subscriptions.
+  const currentEnd = hospital.active_subscription?.ends_at;
+  const carryFrom = renewForm.starts_at > today ? renewForm.starts_at : today;
+  const daysToCarry = currentEnd && currentEnd > carryFrom
+    ? Math.round((Date.parse(currentEnd) - Date.parse(carryFrom)) / 86400000)
+    : 0;
+  const newPlanEnd = addDays(
+    addMonths(renewForm.starts_at, Number(renewForm.durationMonths)),
+    renewForm.carryOver ? daysToCarry : 0
+  );
+
   const totalPayments = (hospital.payments || []).reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
 
   return (
@@ -254,7 +293,7 @@ export default function HospitalDetailPage() {
             position: 'fixed',
             top: '80px',
             right: '24px',
-            zIndex: 150,
+            zIndex: 300,
             padding: '12px 18px',
             borderRadius: 'var(--radius-md)',
             backgroundColor: toast.type === 'error' ? 'rgba(244, 63, 94, 0.95)' : 'rgba(16, 185, 129, 0.95)',
@@ -350,7 +389,7 @@ export default function HospitalDetailPage() {
               </button>
 
               <button
-                onClick={() => setShowRenewModal(true)}
+                onClick={openRenewModal}
                 className="btn-primary"
                 style={{ padding: '8px 14px', fontSize: '0.82rem' }}
               >
@@ -377,20 +416,23 @@ export default function HospitalDetailPage() {
                 {hospital.is_blocked ? '🔓 Unblock' : '⛔ Suspend'}
               </button>
 
-              <button
-                onClick={() => {
-                  setDeleteConfirm('');
-                  setDeleteError('');
-                  setShowDeleteModal(true);
-                }}
-                className="btn-ghost"
-                style={{ padding: '8px 10px', fontSize: '0.82rem', color: 'var(--text-dim)' }}
-                title="Delete Hospital"
-                onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent-rose)'}
-                onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-dim)'}
-              >
-                🗑️
-              </button>
+              {/* The backend only lets superadmins delete a hospital. */}
+              {isSuperadmin && (
+                <button
+                  onClick={() => {
+                    setDeleteConfirm('');
+                    setDeleteError('');
+                    setShowDeleteModal(true);
+                  }}
+                  className="btn-ghost"
+                  style={{ padding: '8px 10px', fontSize: '0.82rem', color: 'var(--text-dim)' }}
+                  title="Delete Hospital"
+                  onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent-rose)'}
+                  onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-dim)'}
+                >
+                  🗑️
+                </button>
+              )}
             </div>
           </div>
 
@@ -618,7 +660,7 @@ export default function HospitalDetailPage() {
                 </p>
               </div>
               <button
-                onClick={() => setShowRenewModal(true)}
+                onClick={openRenewModal}
                 className="btn-primary"
                 style={{ padding: '6px 14px', fontSize: '0.8rem' }}
               >
@@ -886,10 +928,26 @@ export default function HospitalDetailPage() {
                     onChange={(e) => setRenewForm({ ...renewForm, plan: e.target.value })}
                   >
                     <option value="free_trial">Free Trial</option>
-                    <option value="monthly">Monthly Standard</option>
-                    <option value="quarterly">Quarterly Pro</option>
-                    <option value="yearly">Annual Enterprise</option>
-                    <option value="custom">Custom Contract</option>
+                    <option value="starter">Starter Clinic</option>
+                    <option value="professional">Professional Hospital</option>
+                    <option value="enterprise">Enterprise Network</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="input-label">Billing Cycle</label>
+                  <select
+                    className="input-field"
+                    value={renewForm.billing_cycle}
+                    onChange={(e) => setRenewForm({
+                      ...renewForm,
+                      billing_cycle: e.target.value,
+                      durationMonths: CYCLE_MONTHS[e.target.value],
+                    })}
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
                   </select>
                 </div>
 
@@ -917,6 +975,23 @@ export default function HospitalDetailPage() {
                     />
                   </div>
                 </div>
+
+                {daysToCarry > 0 && (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.85rem', color: 'var(--text-main)', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={renewForm.carryOver}
+                      onChange={(e) => setRenewForm({ ...renewForm, carryOver: e.target.checked })}
+                    />
+                    Add the {daysToCarry} {daysToCarry === 1 ? 'day' : 'days'} left on the current plan
+                  </label>
+                )}
+
+                {newPlanEnd && (
+                  <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    New plan will end on <strong style={{ color: '#ffffff' }}>{formatDate(newPlanEnd)}</strong>
+                  </div>
+                )}
 
                 <div>
                   <label className="input-label">Internal Contract Notes</label>

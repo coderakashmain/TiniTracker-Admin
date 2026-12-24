@@ -234,7 +234,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
             position: 'fixed',
             top: '80px',
             right: '24px',
-            zIndex: 150,
+            zIndex: 300,
             padding: '12px 18px',
             borderRadius: 'var(--radius-md)',
             backgroundColor: toast.type === 'error' ? 'rgba(244, 63, 94, 0.95)' : 'rgba(16, 185, 129, 0.95)',

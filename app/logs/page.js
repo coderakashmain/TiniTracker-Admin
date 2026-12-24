@@ -43,6 +43,7 @@ export default function AuditLogsPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   // Filters
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [hospitalFilter, setHospitalFilter] = useState('ALL');
@@ -95,6 +96,15 @@ export default function AuditLogsPage() {
   useEffect(() => {
     fetchHospitals();
   }, [fetchHospitals]);
+
+  // Search only after typing pauses, not on every key press.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     fetchLogs();
@@ -155,7 +165,7 @@ export default function AuditLogsPage() {
             position: 'fixed',
             top: '80px',
             right: '24px',
-            zIndex: 150,
+            zIndex: 300,
             padding: '12px 18px',
             borderRadius: 'var(--radius-md)',
             backgroundColor: toast.type === 'error' ? 'rgba(244, 63, 94, 0.95)' : 'rgba(16, 185, 129, 0.95)',
@@ -213,11 +223,8 @@ export default function AuditLogsPage() {
               <input
                 type="text"
                 placeholder="Search event, hospital, user..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="input-field"
                 style={{ paddingLeft: '38px', height: '38px' }}
               />

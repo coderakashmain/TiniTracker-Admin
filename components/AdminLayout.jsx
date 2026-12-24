@@ -8,14 +8,14 @@ import CreateHospitalModal from './CreateHospitalModal';
 
 export default function AdminLayout({ children, title, subtitle, onRefreshData, isRefreshing }) {
   const router = useRouter();
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, connectionError, retrySession } = useAuth();
   const [showCreateModal, setShowCreateModal] = useState(false);
 
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
+    if (!loading && !isAuthenticated && !connectionError) {
       router.replace('/login');
     }
-  }, [loading, isAuthenticated, router]);
+  }, [loading, isAuthenticated, connectionError, router]);
 
   if (loading) {
     return (
@@ -47,6 +47,29 @@ export default function AdminLayout({ children, title, subtitle, onRefreshData, 
         <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-main)' }}>
           Authenticating Provider Session...
         </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && connectionError) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '1rem',
+        padding: '1rem',
+        textAlign: 'center',
+        backgroundColor: 'var(--bg-primary)',
+        color: 'var(--text-main)',
+      }}>
+        <div style={{ fontSize: '1.1rem', fontWeight: 700 }}>Could not reach the server</div>
+        <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+          You are still signed in. Please wait a moment and try again.
+        </div>
+        <button onClick={retrySession} className="btn-primary">Try Again</button>
       </div>
     );
   }
