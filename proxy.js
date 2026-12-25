@@ -25,6 +25,7 @@ import { NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 import { getRateLimitConfig, checkRateLimit } from './lib/rateLimiter';
 import { getClientIp } from './lib/clientIp';
+import { HOME_PATH, safeNextPath } from './lib/nextPath';
 
 // ─── Allowed origins ──────────────────────────────────────────────────────────
 // In production set: CORS_ORIGIN=https://admin.tinitraker.in,https://app.tinitraker.in
@@ -193,17 +194,16 @@ async function verifyProviderToken(request) {
 
 function redirectToLogin(request) {
   const url = request.nextUrl.clone();
+  const { pathname, search } = request.nextUrl;
   url.pathname = '/login';
   url.search = '';
+  if (pathname !== HOME_PATH) url.searchParams.set('next', pathname + search);
   const res = NextResponse.redirect(url);
   return applySecurityHeaders(res);
 }
 
 function redirectToDashboard(request) {
-  const url = request.nextUrl.clone();
-  url.pathname = '/dashboard';
-  url.search = '';
-  const res = NextResponse.redirect(url);
+  const res = NextResponse.redirect(new URL(safeNextPath(request.nextUrl.searchParams.get('next')), request.nextUrl));
   return applySecurityHeaders(res);
 }
 

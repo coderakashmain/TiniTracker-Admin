@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import { api } from '@/lib/api';
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password';
 import { useAuth } from '@/lib/auth';
 
 export default function AdminsPage() {
@@ -52,8 +53,9 @@ export default function AdminsPage() {
       setFormError('All fields are required');
       return;
     }
-    if (form.password.length < 8) {
-      setFormError('Password must be at least 8 characters');
+    const weakPassword = passwordProblem(form.password);
+    if (weakPassword) {
+      setFormError(weakPassword);
       return;
     }
 
@@ -90,8 +92,9 @@ export default function AdminsPage() {
         role: editingAdmin.role,
       };
       if (editingAdmin.newPassword) {
-        if (editingAdmin.newPassword.length < 8) {
-          setFormError('Password must be at least 8 characters');
+        const weakPassword = passwordProblem(editingAdmin.newPassword);
+        if (weakPassword) {
+          setFormError(weakPassword);
           setSubmitting(false);
           return;
         }
@@ -681,11 +684,11 @@ export default function AdminsPage() {
 
               <div style={{ marginBottom: '1.5rem' }}>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px' }}>
-                  INITIAL PASSWORD (MIN 6 CHARACTERS) *
+                  INITIAL PASSWORD *
                 </label>
                 <input
                   type="password"
-                  placeholder="••••••••••••"
+                  placeholder={PASSWORD_HINT}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   required
@@ -872,7 +875,7 @@ export default function AdminsPage() {
                 </label>
                 <input
                   type="password"
-                  placeholder="New password (min 8 chars)..."
+                  placeholder={PASSWORD_HINT}
                   value={editingAdmin.newPassword || ''}
                   onChange={(e) => setEditingAdmin({ ...editingAdmin, newPassword: e.target.value })}
                   style={{

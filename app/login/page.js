@@ -2,10 +2,12 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import { safeNextPath } from '@/lib/nextPath';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get('next'));
   const { isAuthenticated, login } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -15,12 +17,12 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // If already logged in, redirect to dashboard
+  // Signed in, now or before: open the asked page, or the dashboard
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace('/dashboard');
+      router.replace(nextPath);
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, nextPath, router]);
 
   // Check for expired session parameter
   useEffect(() => {
@@ -41,7 +43,6 @@ function LoginForm() {
     setLoading(true);
     try {
       await login(email, password, rememberSession);
-      router.push('/dashboard');
     } catch (err) {
       console.error('[Login] Authentication failed:', err.response?.data?.error || err.message);
       const msg = err.response?.data?.error || err.message || 'Invalid administrator credentials';

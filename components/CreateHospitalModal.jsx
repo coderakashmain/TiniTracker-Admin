@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password';
 
 // Days one billing cycle covers, the same as the backend.
 const CYCLE_DAYS = { monthly: 30, quarterly: 90, yearly: 365 };
@@ -52,8 +53,9 @@ export default function CreateHospitalModal({ onClose, onSuccess }) {
       return;
     }
 
-    if (form.admin_password.length < 8) {
-      setError('Admin password must be at least 8 characters');
+    const weakPassword = passwordProblem(form.admin_password);
+    if (weakPassword) {
+      setError(weakPassword);
       return;
     }
 
@@ -233,7 +235,7 @@ export default function CreateHospitalModal({ onClose, onSuccess }) {
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={8}
-                  placeholder="Temporary password (min 8 characters)"
+                  placeholder={PASSWORD_HINT}
                   className="input-field"
                   style={{ paddingRight: '45px' }}
                   value={form.admin_password}

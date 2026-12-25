@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api, { fetchAll } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password';
 import { indiaDayOf } from '@/lib/dates';
 
 function formatDate(dateStr) {
@@ -77,8 +78,9 @@ function PlatformUsersPageInner({ initialSearch = "" }) {
     const { user, newPassword, forceChange } = resetModal;
     if (!user || !newPassword) return;
 
-    if (newPassword.length < 8) {
-      showToast('Password must be at least 8 characters', 'error');
+    const weakPassword = passwordProblem(newPassword);
+    if (weakPassword) {
+      showToast(weakPassword, 'error');
       return;
     }
 
@@ -543,7 +545,7 @@ function PlatformUsersPageInner({ initialSearch = "" }) {
                   <input
                     type="password"
                     required
-                    placeholder="Min 6 characters"
+                    placeholder={PASSWORD_HINT}
                     className="input-field"
                     value={resetModal.newPassword}
                     onChange={(e) => setResetModal({ ...resetModal, newPassword: e.target.value })}
