@@ -9,7 +9,7 @@
  *  1. Route protection: unauthenticated visits to all admin pages redirect to /login.
  *  2. Auth bypass: already-authenticated admins hitting /login are bounced to /dashboard.
  *  3. CORS origin guard on all API routes (CSRF protection).
- *  4. In-memory sliding-window rate limiting (login: 10/15min, general: 60/min).
+ *  4. In-memory sliding-window rate limiting (see lib/rateLimiter.js).
  *  5. OWASP security headers applied to EVERY response.
  *  6. No-cache headers on all API responses (prevent sensitive data caching).
  *  7. IP forwarding to downstream handlers via x-client-ip header.
@@ -24,6 +24,7 @@
 import { NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 import { getRateLimitConfig, checkRateLimit } from './lib/rateLimiter';
+import { getClientIp } from './lib/clientIp';
 
 // ─── Allowed origins ──────────────────────────────────────────────────────────
 // In production set: CORS_ORIGIN=https://admin.tinitraker.in,https://app.tinitraker.in
@@ -150,45 +151,6 @@ function applyCorsHeaders(response, request) {
   }
   return response;
 }
-
-// ─── Client IP extraction ─────────────────────────────────────────────────────
-
-function sanitizeIp(candidate) {
-  if (!candidate || typeof candidate !== 'string') return null;
-  let ip = candidate.trim();
-  if (ip.startsWith('[') && ip.includes(']')) {
-    ip = ip.substring(1, ip.indexOf(']'));
-  } else if (ip.startsWith('::ffff:') && ip.includes('.')) {
-    ip = ip.replace('::ffff:', '');
-  } else if (!ip.includes(':') && ip.includes('.')) {
-    ip = ip.split(':')[0];
-  }
-  if (ip === '::1' || ip === '::ffff:127.0.0.1') return '127.0.0.1';
-  const IPV4 = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
-  return IPV4.test(ip) || ip.includes(':') ? ip : null;
-}
-
-function getClientIp(request) {
-  // Forwarding headers are spoofable unless a trusted reverse proxy strips or
-  // overwrites them. Only trust them when TRUST_PROXY=true.
-  if (process.env.TRUST_PROXY === 'true') {
-    const candidates = [
-      request.headers.get('cf-connecting-ip'),
-      request.headers.get('true-client-ip'),
-      request.headers.get('x-real-ip'),
-      ...(request.headers.get('x-forwarded-for') || '').split(','),
-    ];
-    for (const c of candidates) {
-      const ip = sanitizeIp(c);
-      if (ip) return ip;
-    }
-  }
-
-  // Direct socket address when the runtime exposes one; otherwise loopback.
-  const socketIp = sanitizeIp(request.ip);
-  return socketIp || '127.0.0.1';
-}
-
 
 // ─── JWT verification ─────────────────────────────────────────────────────────
 

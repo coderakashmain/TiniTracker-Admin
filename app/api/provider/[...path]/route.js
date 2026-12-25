@@ -38,6 +38,10 @@ async function forward(request, context) {
   if (contentType) headers.set('content-type', contentType);
   headers.set('accept', request.headers.get('accept') || 'application/json');
   if (token) headers.set('authorization', `Bearer ${token}`);
+  // Tell the backend who is really asking (proxy.js worked it out), so one person's
+  // wrong passwords don't count for every admin.
+  const visitorIp = process.env.TRUST_PROXY === 'true' && request.headers.get('x-client-ip');
+  if (visitorIp) headers.set('x-forwarded-for', visitorIp);
 
   const init = {
     method: request.method,
