@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api, { fetchAll } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
+import { indiaDayOf } from '@/lib/dates';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -145,7 +146,7 @@ function PlatformUsersPageInner({ initialSearch = "" }) {
       u.hospital_id,
       u.is_blocked ? 'Suspended' : 'Active',
       u.force_password_change ? 'Yes' : 'No',
-      u.createdAt ? u.createdAt.slice(0, 10) : '',
+      indiaDayOf(u.createdAt),
     ]);
 
     downloadCsv('users', headers, rows);

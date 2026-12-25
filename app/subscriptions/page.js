@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api, { fetchAll } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
+import { indiaDate, indiaDayOf } from '@/lib/dates';
 
 function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -179,13 +180,13 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
       s.days_left ?? '',
       s.is_active ? 'Yes' : 'No',
       s.notes || '',
-      s.createdAt ? s.createdAt.slice(0, 10) : '',
+      indiaDayOf(s.createdAt),
     ]);
 
     downloadCsv('subscriptions', headers, rows);
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = indiaDate();
   const filteredSubscriptions = useMemo(() => {
     return subscriptions.filter(s => {
       const q = search.toLowerCase();

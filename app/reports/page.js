@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import { api } from '@/lib/api';
+import { indiaDate } from '@/lib/dates';
 
 // No live plan, or one that ends within 30 days.
 const needsRenewal = (h) => h.subscriptionStatus !== 'active' || h.daysRemaining <= 30;
@@ -70,7 +71,7 @@ export default function ReportsPage() {
           const downloadUrl = window.URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = downloadUrl;
-          a.download = `tinitraker_${type}_report_${new Date().toISOString().slice(0, 10)}.${format}`;
+          a.download = `tinitraker_${type}_report_${indiaDate()}.${format}`;
           document.body.appendChild(a);
           a.click();
           a.remove();

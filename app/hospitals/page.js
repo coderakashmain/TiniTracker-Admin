@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
+import { indiaDate, indiaDayOf } from '@/lib/dates';
 import { useAuth } from '@/lib/auth';
 
 function formatDate(dateStr) {
@@ -122,17 +123,15 @@ function HospitalsListPageInner({ initialSearch = "" }) {
       h.is_blocked ? 'Blocked' : !h.subscription ? 'No active plan' : h.subscription.expired ? 'Expired' : 'Active',
       h.user_count || 0,
       h.patient_count || 0,
-      h.createdAt ? h.createdAt.slice(0, 10) : '',
+      indiaDayOf(h.createdAt),
     ]);
 
     downloadCsv('hospitals', headers, rows);
   };
 
   // Filter and sort logic
-  const today = new Date().toISOString().split('T')[0];
-  const d30 = new Date();
-  d30.setDate(d30.getDate() + 30);
-  const in30Days = d30.toISOString().split('T')[0];
+  const today = indiaDate();
+  const in30Days = indiaDate(30);
 
   const filteredHospitals = useMemo(() => {
     return hospitals.filter(h => {

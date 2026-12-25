@@ -5,6 +5,7 @@ import AdminLayout from '@/components/AdminLayout';
 import api, { fetchAll } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { downloadCsv } from '@/lib/csv';
+import { indiaDayOf } from '@/lib/dates';
 
 function formatCurrency(val) {
   if (val === undefined || val === null) return '₹0';
@@ -156,7 +157,7 @@ export default function PaymentsRevenuePage() {
       p.method || '',
       p.reference || '',
       p.notes || '',
-      p.createdAt ? p.createdAt.slice(0, 10) : '',
+      indiaDayOf(p.createdAt),
     ]);
 
     downloadCsv('payments', headers, rows);

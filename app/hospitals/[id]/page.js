@@ -4,6 +4,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import AdminLayout from '@/components/AdminLayout';
 import api from '@/lib/api';
+import { indiaDate } from '@/lib/dates';
 import { useAuth } from '@/lib/auth';
 
 function formatDate(dateStr) {
@@ -29,7 +30,7 @@ const isRupees = (p) => (p.currency || 'INR').toUpperCase() === 'INR';
 // Months covered by one billing cycle; used to prefill the duration field.
 const CYCLE_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 };
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => indiaDate();
 
 // Today by the user's own clock: the latest date the date pickers allow.
 const localToday = () => new Date().toLocaleDateString('en-CA');
@@ -267,8 +268,8 @@ export default function HospitalDetailPage() {
   }
 
   const sub = hospital.active_subscription || hospital.latest_subscription;
-  const today = new Date().toISOString().slice(0, 10);
-  const isExpiringSoon = sub && !sub.expired && sub.ends_at <= new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const today = indiaDate();
+  const isExpiringSoon = sub && !sub.expired && sub.ends_at <= indiaDate(30);
 
   // Compute days left
   let daysLeft = 0;
