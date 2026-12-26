@@ -203,7 +203,7 @@ export default function AdminsPage() {
       {/* Metrics Cards */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))',
         gap: '1rem',
         marginBottom: '1.75rem',
       }}>
@@ -283,7 +283,7 @@ export default function AdminsPage() {
       )}
 
       {/* Admins Table */}
-      <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>
+      <div className="glass-card" style={{ padding: 0, overflowX: 'auto' }}>
         {loading ? (
           <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
             <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>⏳</div>

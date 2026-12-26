@@ -342,7 +342,7 @@ export default function HospitalDetailPage() {
             justifyContent: 'space-between',
             gap: '1.5rem',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', maxWidth: '100%' }}>
               <div style={{
                 width: 64,
                 height: 64,
@@ -361,9 +361,9 @@ export default function HospitalDetailPage() {
                 {hospital.is_blocked ? '⛔' : '🏥'}
               </div>
 
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
+                  <h1 style={{ maxWidth: '100%', fontSize: '1.75rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
                     {hospital.name}
                   </h1>
                   <span className="badge badge-muted">
@@ -449,7 +449,7 @@ export default function HospitalDetailPage() {
           {/* Quick Metrics Strip */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))',
             gap: '1rem',
             marginTop: '1.75rem',
             paddingTop: '1.5rem',
@@ -502,6 +502,7 @@ export default function HospitalDetailPage() {
           gap: '0.5rem',
           borderBottom: '1px solid var(--border-subtle)',
           paddingBottom: '2px',
+          overflowX: 'auto',
         }}>
           {[
             { id: 'overview', label: 'Overview & Config' },
@@ -514,6 +515,7 @@ export default function HospitalDetailPage() {
               onClick={() => setActiveTab(tab.id)}
               style={{
                 padding: '0.75rem 1.25rem',
+                whiteSpace: 'nowrap',
                 border: 'none',
                 background: 'none',
                 fontSize: '0.85rem',
@@ -531,7 +533,7 @@ export default function HospitalDetailPage() {
 
         {/* Tab 1: Overview & Integrations */}
         {activeTab === 'overview' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))', gap: '1.5rem' }}>
             {/* Box: Hospital Profile */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#ffffff', marginBottom: '1.25rem' }}>
@@ -591,7 +593,7 @@ export default function HospitalDetailPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text-dim)' }}>API Key Security</span>
                   <span style={{ fontWeight: 600, color: hospital.whatsapp_api_key ? '#34d399' : 'var(--text-dim)' }}>
-                    {hospital.whatsapp_api_key ? '•••••••• (Encrypted in DB)' : 'Inherited from Env'}
+                    {hospital.whatsapp_api_key ? '•••••••• (saved)' : 'Inherited from Env'}
                   </span>
                 </div>
               </div>

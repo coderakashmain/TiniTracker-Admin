@@ -76,6 +76,14 @@ export default function SettingsPage() {
       return;
     }
 
+    // An empty box is not a price of 0, which would make the plan free.
+    const emptyPrice = [['Starter', form.starter_plan_price], ['Professional', form.pro_plan_price], ['Enterprise', form.enterprise_plan_price]]
+      .find(([, price]) => price === '');
+    if (emptyPrice) {
+      setError(`Enter the ${emptyPrice[0]} plan price (0 makes the plan free)`);
+      return;
+    }
+
     try {
       setSaving(true);
       const res = await api.patch('/settings', form);
@@ -304,7 +312,7 @@ export default function SettingsPage() {
                   🏢 Platform Identity & Support Info
                 </h3>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '1.25rem' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px' }}>
                       PLATFORM BRAND NAME
@@ -540,7 +548,7 @@ export default function SettingsPage() {
                   Set default monthly recurring billing amounts referenced in invoices and subscription renewals.
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '1.25rem' }}>
                   {/* Starter Tier */}
                   <div style={{
                     padding: '1.25rem',
@@ -553,7 +561,7 @@ export default function SettingsPage() {
                       <span>🌱</span>
                     </div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginBottom: '1rem' }}>
-                      Single-clinic setups, up to 100 active patients.
+                      Single-clinic setups, up to 250 active patients.
                     </div>
                     <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
                       MONTHLY PRICE (₹ INR)
@@ -564,7 +572,7 @@ export default function SettingsPage() {
                         type="number"
                         min={0}
                         value={form.starter_plan_price}
-                        onChange={(e) => setForm({ ...form, starter_plan_price: Number(e.target.value) })}
+                        onChange={(e) => setForm({ ...form, starter_plan_price: e.target.value === '' ? '' : Number(e.target.value) })}
                         style={{
                           width: '100%',
                           padding: '8px 12px 8px 24px',
@@ -602,7 +610,7 @@ export default function SettingsPage() {
                         type="number"
                         min={0}
                         value={form.pro_plan_price}
-                        onChange={(e) => setForm({ ...form, pro_plan_price: Number(e.target.value) })}
+                        onChange={(e) => setForm({ ...form, pro_plan_price: e.target.value === '' ? '' : Number(e.target.value) })}
                         style={{
                           width: '100%',
                           padding: '8px 12px 8px 24px',
@@ -640,7 +648,7 @@ export default function SettingsPage() {
                         type="number"
                         min={0}
                         value={form.enterprise_plan_price}
-                        onChange={(e) => setForm({ ...form, enterprise_plan_price: Number(e.target.value) })}
+                        onChange={(e) => setForm({ ...form, enterprise_plan_price: e.target.value === '' ? '' : Number(e.target.value) })}
                         style={{
                           width: '100%',
                           padding: '8px 12px 8px 24px',

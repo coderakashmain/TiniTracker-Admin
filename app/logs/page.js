@@ -33,6 +33,8 @@ function getRelativeTime(timestamp) {
   }
 }
 
+const EXPORT_MAX_ROWS = 20000; // the most the server sends at once
+
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState([]);
   const [total, setTotal] = useState(0);
@@ -42,6 +44,7 @@ export default function AuditLogsPage() {
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // Filters
   const [searchInput, setSearchInput] = useState('');
@@ -66,22 +69,21 @@ export default function AuditLogsPage() {
     }
   }, []);
 
+  const filterParams = useCallback(() => {
+    const params = { type: typeFilter };
+    if (hospitalFilter !== 'ALL') params.hospital_id = hospitalFilter;
+    if (fromDate) params.from_date = fromDate;
+    if (toDate) params.to_date = toDate;
+    if (search.trim()) params.search = search.trim();
+    return params;
+  }, [typeFilter, hospitalFilter, fromDate, toDate, search]);
+
   const fetchLogs = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
     else setRefreshing(true);
 
     try {
-      const params = {
-        page,
-        limit,
-        type: typeFilter,
-      };
-      if (hospitalFilter !== 'ALL') params.hospital_id = hospitalFilter;
-      if (fromDate) params.from_date = fromDate;
-      if (toDate) params.to_date = toDate;
-      if (search.trim()) params.search = search.trim();
-
-      const res = await api.get('/logs', { params });
+      const res = await api.get('/logs', { params: { ...filterParams(), page, limit } });
       setLogs(res.data.logs || []);
       setTotal(res.data.total || 0);
       setPages(res.data.pages || 1);
@@ -92,7 +94,7 @@ export default function AuditLogsPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [page, limit, typeFilter, hospitalFilter, fromDate, toDate, search]);
+  }, [page, limit, filterParams]);
 
   useEffect(() => {
     fetchHospitals();
@@ -111,11 +113,28 @@ export default function AuditLogsPage() {
     fetchLogs();
   }, [fetchLogs]);
 
-  // Export to CSV
-  const handleExportCSV = () => {
-    if (logs.length === 0) return;
+  // Export every event that matches the filters, not only the page on screen
+  const handleExportCSV = async () => {
+    setExporting(true);
+    let found;
+    try {
+      const res = await api.get('/logs', {
+        params: { ...filterParams(), export: 1, limit: EXPORT_MAX_ROWS },
+        timeout: 120000,
+      });
+      found = res.data;
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to export audit logs', 'error');
+      return;
+    } finally {
+      setExporting(false);
+    }
+    if (!found.logs?.length) {
+      showToast('There are no events to export', 'error');
+      return;
+    }
     const headers = ['Event ID', 'Category', 'Description', 'Hospital Name', 'Hospital ID', 'Actor', 'Timestamp'];
-    const rows = logs.map(l => [
+    const rows = found.logs.map(l => [
       l.id,
       l.type,
       l.description || '',
@@ -126,6 +145,9 @@ export default function AuditLogsPage() {
     ]);
 
     downloadCsv('audit_logs', headers, rows);
+    showToast(found.total > rows.length
+      ? `Exported the newest ${rows.length.toLocaleString('en-IN')} of ${found.total.toLocaleString('en-IN')} events. Choose a date range to get the older ones.`
+      : `Exported ${rows.length.toLocaleString('en-IN')} events`);
   };
 
   const getBadgeClass = (type) => {
@@ -191,8 +213,8 @@ export default function AuditLogsPage() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <button onClick={handleExportCSV} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '0.82rem' }}>
-              📥 Export CSV
+            <button onClick={handleExportCSV} disabled={exporting} className="btn-secondary" style={{ padding: '8px 14px', fontSize: '0.82rem' }}>
+              📥 {exporting ? 'Exporting...' : 'Export CSV'}
             </button>
             <button
               onClick={() => fetchLogs(true)}
@@ -208,7 +230,7 @@ export default function AuditLogsPage() {
 
         {/* Filters */}
         <div className="glass-panel" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.85rem', alignItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))', gap: '0.85rem', alignItems: 'center' }}>
             {/* Search */}
             <div style={{ position: 'relative' }}>
               <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }}>

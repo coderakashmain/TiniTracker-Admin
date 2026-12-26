@@ -201,7 +201,7 @@ export default function AnnouncementsPage() {
       {/* Metric Cards */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))',
         gap: '1rem',
         marginBottom: '1.75rem',
       }}>

@@ -177,7 +177,7 @@ export default function DashboardPage() {
         {/* Primary 4-Stat High-Impact KPI Grid */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
           gap: '1.25rem',
         }}>
           {/* Card 1: Total Hospitals */}
@@ -346,7 +346,7 @@ export default function DashboardPage() {
         {/* Secondary KPI Row: Platform Activity Volume */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
           gap: '1.25rem',
         }}>
           {/* Card: Total Tracked Patients */}
@@ -489,7 +489,7 @@ export default function DashboardPage() {
           {/* Plan badges grid */}
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))',
             gap: '1rem',
           }}>
             {PLAN_TIERS.map((tier) => (
@@ -509,7 +509,7 @@ export default function DashboardPage() {
         {/* Two-Column Section: Expiring Soon Table + Recent Activity */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))',
           gap: '1.5rem',
         }}>
           {/* Left Column: Hospitals Expiring Soon */}

@@ -157,7 +157,7 @@ export default function ReportsPage() {
       {/* Metric Cards (KPIs) */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
         gap: '1rem',
         marginBottom: '1.75rem',
       }}>
@@ -278,7 +278,7 @@ export default function ReportsPage() {
         {/* 5 Export Cards */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
           gap: '1rem',
         }}>
           {[
@@ -603,7 +603,7 @@ export default function ReportsPage() {
 
           {/* TAB 2: FINANCIAL SETTLEMENTS & BREAKDOWN */}
           {activeTab === 'financial' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '1.25rem' }}>
               {/* Payment Channels Card */}
               <div className="glass-card" style={{ padding: '1.5rem' }}>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', margin: '0 0 1rem 0' }}>

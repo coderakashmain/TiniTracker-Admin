@@ -243,7 +243,7 @@ function PlatformUsersPageInner({ initialSearch = "" }) {
         </div>
 
         {/* Metric Chips */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '1rem' }}>
           <div className="glass-panel" style={{ padding: '1.1rem 1.25rem' }}>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 600, textTransform: 'uppercase' }}>
               Total Platform Users
@@ -295,7 +295,7 @@ function PlatformUsersPageInner({ initialSearch = "" }) {
 
         {/* Filter Bar */}
         <div className="glass-panel" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem', alignItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '0.85rem', alignItems: 'center' }}>
             {/* Search */}
             <div style={{ position: 'relative' }}>
               <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }}>

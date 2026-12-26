@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
@@ -26,24 +27,22 @@ const NAV_ITEMS = [
   }
 ];
 
-export default function Sidebar() {
+/** Always visible on a computer. On a small screen it slides in while `open`. */
+export default function Sidebar({ open, onClose }) {
   const pathname = usePathname();
   const { admin, logout } = useAuth();
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnEscape = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [open, onClose]);
+
   return (
-    <aside style={{
-      width: 'var(--sidebar-width)',
-      height: '100vh',
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      backgroundColor: 'var(--bg-secondary)',
-      borderRight: '1px solid var(--border-subtle)',
-      display: 'flex',
-      flexDirection: 'column',
-      zIndex: 40,
-      userSelect: 'none',
-    }}>
+    <>
+    {open && <div className="admin-sidebar-backdrop" onClick={onClose} />}
+    <aside className={`admin-sidebar${open ? ' is-open' : ''}`}>
       {/* Brand Header */}
       <div style={{
         padding: '1.25rem 1.25rem 1.25rem 1.5rem',
@@ -52,7 +51,7 @@ export default function Sidebar() {
         gap: '0.85rem',
         borderBottom: '1px solid var(--border-subtle)',
       }}>
-        <Link href="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', textDecoration: 'none', color: 'inherit' }}>
+        <Link href="/dashboard" onClick={onClose} style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', textDecoration: 'none', color: 'inherit' }}>
           <div style={{
             width: 40,
             height: 40,
@@ -136,6 +135,8 @@ export default function Sidebar() {
                     onClick={(e) => {
                       if (isComingSoon) {
                         e.preventDefault();
+                      } else {
+                        onClose();
                       }
                     }}
                     style={{
@@ -283,5 +284,6 @@ export default function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   );
 }

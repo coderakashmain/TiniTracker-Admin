@@ -44,7 +44,7 @@ function pageMetaFor(pathname) {
   return key ? PAGE_META[key] : { title: 'Provider Console', subtitle: 'TiniTraker platform control center' };
 }
 
-export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpenCreateHospital }) {
+export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpenCreateHospital, onOpenMenu }) {
   const router = useRouter();
   const pathname = usePathname();
   const meta = pageMetaFor(pathname);
@@ -126,24 +126,12 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
 
   return (
     <>
-      <header style={{
-      height: 'var(--topbar-height)',
-      position: 'sticky',
-      top: 0,
-      zIndex: 40,
-      backgroundColor: 'rgba(9, 13, 22, 0.88)',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      borderBottom: '1px solid var(--border-subtle)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 2rem',
-    }}>
+      <header className="admin-topbar">
       {/* Left breadcrumb/title */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+      <div className="topbar-heading">
+        <button type="button" className="topbar-menu btn-secondary" onClick={onOpenMenu} aria-label="Open menu">☰</button>
         <div>
-          <h1 style={{
+          <h1 className="topbar-title" style={{
             fontSize: '1.15rem',
             fontWeight: 700,
             letterSpacing: '-0.02em',
@@ -154,7 +142,7 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
           }}>
             {pageTitle}
           </h1>
-          <div style={{
+          <div className="topbar-subtitle" style={{
             fontSize: '0.74rem',
             color: 'var(--text-muted)',
             display: 'flex',
@@ -168,13 +156,10 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
       </div>
 
       {/* Center Search / Filter hint */}
-      <div style={{
-        maxWidth: 380,
-        width: '100%',
-        margin: '0 1.5rem',
-      }}>
+      <div className="topbar-search">
         <div
           role="button"
+          aria-label="Search"
           tabIndex={0}
           onClick={() => setSearchModalOpen(true)}
           onKeyDown={(e) => {
@@ -206,8 +191,8 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
           }}
         >
           <span>🔍</span>
-          <span style={{ flex: 1 }}>Search hospitals, subscriptions, logs...</span>
-          <kbd style={{
+          <span className="topbar-label" style={{ flex: 1 }}>Search hospitals, subscriptions, logs...</span>
+          <kbd className="topbar-label" style={{
             background: 'rgba(255, 255, 255, 0.08)',
             padding: '2px 6px',
             borderRadius: '4px',
@@ -219,13 +204,13 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
       </div>
 
       {/* Right Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+      <div className="topbar-actions">
         {/* Refresh button */}
         {onRefresh && (
           <button
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="btn-secondary"
+            className="btn-secondary topbar-extra"
             style={{ padding: '8px 12px', fontSize: '0.8rem' }}
             title="Refresh metrics from backend"
           >
@@ -234,7 +219,7 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
               animation: isRefreshing ? 'spin 1s linear infinite' : 'none',
               transformOrigin: 'center',
             }}>🔄</span>
-            <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+            <span className="topbar-label">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
           </button>
         )}
 
@@ -244,9 +229,10 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
             onClick={onOpenCreateHospital}
             className="btn-primary"
             style={{ padding: '8px 14px', fontSize: '0.825rem' }}
+            title="New Hospital"
           >
             <span>+</span>
-            <span>New Hospital</span>
+            <span className="topbar-label">New Hospital</span>
           </button>
         )}
 
@@ -328,7 +314,7 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
                 position: 'absolute',
                 top: 'calc(100% + 10px)',
                 right: 0,
-                width: '420px',
+                width: 'min(420px, calc(100vw - 2rem))',
                 maxWidth: '90vw',
                 backgroundColor: 'rgba(15, 23, 42, 0.98)',
                 backdropFilter: 'blur(20px)',
@@ -594,7 +580,7 @@ export default function Topbar({ title, subtitle, onRefresh, isRefreshing, onOpe
         </div>
 
         {/* Admin Role Pill */}
-        <div style={{
+        <div className="topbar-extra" style={{
           padding: '6px 12px',
           borderRadius: 'var(--radius-pill)',
           background: 'rgba(99, 102, 241, 0.12)',

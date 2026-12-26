@@ -10,6 +10,7 @@ export default function AdminLayout({ children, title, subtitle, onRefreshData, 
   const router = useRouter();
   const { isAuthenticated, loading, connectionError, retrySession } = useAuth();
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // the side menu, on a phone
 
   useEffect(() => {
     if (!loading && !isAuthenticated && !connectionError) {
@@ -81,34 +82,22 @@ export default function AdminLayout({ children, title, subtitle, onRefreshData, 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg-primary)', display: 'flex' }}>
       {/* Fixed Left Navigation */}
-      <Sidebar />
+      <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       {/* Main Content Area */}
-      <div style={{
-        marginLeft: 'var(--sidebar-width)',
-        flex: 1,
-        minWidth: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '100vh',
-      }}>
+      <div className="admin-content">
         {/* Sticky Topbar */}
         <Topbar
           title={title}
           subtitle={subtitle}
           onRefresh={onRefreshData}
           isRefreshing={isRefreshing}
+          onOpenMenu={() => setMenuOpen(true)}
           onOpenCreateHospital={() => setShowCreateModal(true)}
         />
 
         {/* Dynamic Page Content */}
-        <main style={{
-          flex: 1,
-          padding: '2rem',
-          maxWidth: '1600px',
-          width: '100%',
-          margin: '0 auto',
-        }}>
+        <main className="admin-main">
           {children}
         </main>
       </div>

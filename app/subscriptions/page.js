@@ -281,7 +281,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
         </div>
 
         {/* KPI Strip */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '1rem' }}>
           <div className="glass-panel" style={{ padding: '1.1rem 1.25rem' }}>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: 600, textTransform: 'uppercase' }}>
               Active Subscriptions
@@ -390,8 +390,8 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
                   flexWrap: 'wrap',
                   gap: '1rem',
                 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '260px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 'min(260px, 100%)' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
                       <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#ffffff' }}>
                         {req.hospital_name || req.Hospital?.name || 'Hospital'}
                       </span>
@@ -530,7 +530,7 @@ function SubscriptionsPageInner({ initialSearch = "" }) {
 
         {/* Filters */}
         <div className="glass-panel" style={{ padding: '1.25rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', alignItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '1rem', alignItems: 'center' }}>
             {/* Search */}
             <div style={{ position: 'relative' }}>
               <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }}>

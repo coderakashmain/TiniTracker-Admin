@@ -253,7 +253,7 @@ function HospitalsListPageInner({ initialSearch = "" }) {
         {/* Quick Overview Summary Chips */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
           gap: '1rem',
         }}>
           <div className="glass-panel" style={{ padding: '1rem 1.25rem' }}>
@@ -309,7 +309,7 @@ function HospitalsListPageInner({ initialSearch = "" }) {
         <div className="glass-panel" style={{ padding: '1.25rem' }}>
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))',
             gap: '1rem',
             alignItems: 'center',
           }}>
